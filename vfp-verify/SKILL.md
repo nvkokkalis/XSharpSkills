@@ -30,3 +30,8 @@ $program = "LPARAMETERS tcOutput`nSTRTOFILE('VFP ' + TRANSFORM(VERSION(5)) + CHR
 - Do not add oracle files, generated cursors, or reports to the project. Keep source and compiled artifacts in `%TEMP%`; only change project tests or code when the user asks for those changes.
 
 If the COM ProgID is unavailable, check the known executable path and report the missing registration/runtime. Do not install or register VFP automatically.
+## Embedded SQL reference fixtures
+
+Run [scripts/Capture-Vfp.ps1](scripts/Capture-Vfp.ps1) for the SELECT cases or add `-Dml` for UPDATE and DELETE. Both use the guarded VFP 9 runner and require code page 1252. The helper prints a fresh temporary TSV path. Use `-OutputPath` for a specific unused path in a temporary directory.
+
+Compare the report with `Vfp9.tsv` or `Vfp9Dml.tsv` in the embedded SQL tests. Review differences before changing any expected results. Keep capture scripts and VFP source in this skill. The tests must run from static fixtures without VFP or this skill.
