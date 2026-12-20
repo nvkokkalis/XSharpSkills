@@ -8,7 +8,7 @@ Listed from highest to lowest precedence (parenthesize whenever mixing operators
 
 | Precedence group | Operators | Notes / C# differences |
 |---|---|---|
-| Primary & access | `x:M`, `x.M`, `x(args)`, `x[i]`, `x?:M`, `x?.M`, `x?[i]`, `Type{}` | `:` is always valid for instance members; `.` works for static members/namespaces and for instance members when `AllowDot=true`. |
+| Primary & access | `x:M`, `x.M`, `x(args)`, `x[i]`, `x?:M`, `x?.M`, `Type{}` | Use `:` for instance members and `.` for static members/namespaces. `AllowDot=true` permits `.` on instances. [Conditional indexing](#nullable-types-and-null-safe-navigation) depends on the compiler version. |
 | Postfix / prefix / casts | `x++`, `x--`, `(Type) x`, `AWAIT x`, `+x`, `-x`, `~x`, `@x`, `^x`, `STACKALLOC` | Unary `~` is bitwise NOT; unary `^` is from-end `Index` (`^1`). |
 | Type checks | `x IS Type [VAR id]`, `x IS NOT NULL`, `x IS NOT Type [VAR id]`, `x ASTYPE Type` | `ASTYPE` is C#'s `as` (safe cast returning `NULL`). |
 | Exponentiation | `^`, `**` | Compiles to `Math.Pow(a, b)` (`REAL8`), **not** XOR. |
@@ -47,14 +47,17 @@ IF box IS NOT NULL
     ENDIF
 ENDIF
 
-IF box IS NOT INT
+IF box IS NOT INT VAR n
     Console.WriteLine("Not an integer")
+ELSE
+    Console.WriteLine(n)                // n is assigned when the type matches
 ENDIF
 
 VAR maybeText := box ASTYPE STRING      // NULL if not a STRING (does not throw)
 VAR explicitNum := (INT) 42.9           // explicit cast (42)
+LOCAL count := 42 AS INT64
 VAR checkedNum := CHECKED((INT) count)  // throws OverflowException on overflow
-VAR uncheckedNum := UNCHECKED(max + 1)
+VAR uncheckedNum := UNCHECKED(Int32.MaxValue + 1)
 
 VAR t := TYPEOF(List<STRING>)
 VAR open1 := TYPEOF(List< >)            // space required so <> is not lexed as != (XS9002)
@@ -66,7 +69,9 @@ LOCAL inferredDefault := DEFAULT() AS DateTime
 LOCAL nullDefault := NULL(INT) AS INT   // synonym for DEFAULT(INT)
 ```
 
-- **Pattern-matching scope**: `IS` supports `IS [NOT] NULL` and `IS [NOT] Type [VAR id]`, and `SWITCH` supports `CASE const [WHEN cond]` and `CASE id AS Type [WHEN cond]`. C# 9+ relational (`CASE > 10`), logical (`CASE 1 OR 2`), property (`o IS Box{Label := "a"}`), and list (`[1, 2]`) patterns are **not** supported in X# 3.1 (`XS9002`).
+- `IS` supports `IS [NOT] NULL` and `IS [NOT] Type [VAR id]`. After `IF box IS NOT INT VAR n`, use `n` in the `ELSE` branch or after the `ENDIF` if the nonmatching branch returns.
+- `SWITCH` accepts `CASE const [WHEN cond]` and `CASE id AS Type [WHEN cond]`. Use `CASE _ AS STRING` to match any string without binding a variable. X# 3.1 rejects C# relational (`CASE > 10`), logical (`CASE 1 OR 2`), property (`o IS Box{Label := "a"}`), and list (`[1, 2]`) patterns (`XS9002`).
+- `NAMEOF` accepts instance members. With case-insensitive lookup (`/cs-`), `NAMEOF(item:code)` returns `"Code"` for a property declared as `Code`.
 - **Casting unary-prefixed operands to user-defined types**: Built-in type casts like `(INT) -1` work directly; when casting a negated/prefixed expression to a **non-keyword type** (such as `Int32` or a custom struct), parenthesize the operand—`(Int32)(-x)`—because the parser's `CanFollowCast` disambiguation treats bare `(MyType) - x` as subtraction (which also ensures `(a) + 1` parses as addition, not a cast).
 - **Legacy VO cast syntax (for reading older code)**: You may encounter `INT(x)`, `STRING(x)`, `INT(_CAST, x)`, `PTR(MyStruct, p)`, and `__CastClass(Type, expr)` in legacy VO/Vulcan code; prefer `(Type) x` and `x ASTYPE Type` in modern code.
 
@@ -75,19 +80,23 @@ LOCAL nullDefault := NULL(INT) AS INT   // synonym for DEFAULT(INT)
 - **Nullable value types**: `LOCAL age := NULL AS INT?`. Use `age:HasValue`, `age:Value`, or `age ?? 0`.
 - **Nullable reference types**: Enable `<Nullable>enable</Nullable>` in `.xsproj` (or `#nullable enable` / `#nullable disable` / `#nullable restore` in a file) and annotate nullable references with `?` (`STRING?`, `Person?`).
 - **Nullable array & tuple syntax limit**: In X# 3.1 (`XSharp.g4`), `?` attaches only to a base `typeName`—writing `STRING[]?`, `STRING?[]`, or `(INT, STRING)?` fails with `error XS9002`. Use `List<STRING?>` / `IReadOnlyList<STRING?>` for collections of nullable elements and `Nullable<ValueTuple<INT, STRING>>` for nullable tuples.
-- **Conditional access, delegate invoke & coalescing**:
+- Use conditional access and coalescing to handle missing values.
 
 ```xsharp
 LOCAL name := NULL AS STRING?
 VAR len := name?:Length ?? 0        // ?: works in all modes; ?. also works
+LOCAL firstChar := NULL AS CHAR?
+IF name IS NOT NULL .AND. name:Length > 0
+    firstChar := name[0]
+ENDIF
 name ??= "anonymous"                // assigns because name is NULL
 VAR fallback := name DEFAULT "none" // synonym for ??
-VAR firstChar := name?[0]           // conditional indexing (AZ=true)
 LOCAL cb := { x AS INT => x + 1 } AS Func<INT, INT>?
 VAR invoked := cb?:Invoke(41) ?? 0  // null-conditional delegate call (no ?.(...) syntax)
 ```
 
-X# has no postfix `!` null-forgiving operator; narrow nullable variables with `IF x IS NOT NULL` (or `IF x IS Type VAR nonNull`).
+- **Conditional indexing is version-sensitive.** The tested X# 3.1.0 compiler rejected `s?[i]` on strings and arrays. The 3.1.1 source build accepts it (regression test D007). It handles a null receiver only. Check bounds separately, or use the guard above for compatibility.
+- X# 3.1 rejects postfix `!` and `s ?? THROW ...`. Use `IF s IS NULL` with a `THROW` statement inside the block, or narrow with `IF s IS NOT NULL`.
 
 ## Indices and ranges
 
@@ -99,9 +108,10 @@ VAR last := nums[^1]         // 50
 VAR middle := nums[1 .. 4]   // {20, 30, 40} — note spaces around ..
 VAR head := nums[.. 2]       // {10, 20}
 VAR tail := nums[2 ..]       // {30, 40, 50}
+VAR copy := nums[0 ..]       // full range, also nums[Range.All]
 ```
 
-With `AZ=false`, ordinary bracket indexing is 1-based; avoid mixing 1-based indexing with `Index`/`Range` APIs.
+X# 3.1 requires at least one endpoint for `..`, so `nums[..]` fails. With `AZ=false`, ordinary array indexing is 1-based. Avoid mixing 1-based indexing with `Index`/`Range` APIs.
 
 ## Parameters, arguments, and local functions
 
@@ -115,11 +125,12 @@ When `NamedArgs=true` (default in Core), pass arguments by name using `:=`: `Con
 |---|---|---|
 | `x AS INT` | `x` | Passed by value. |
 | `x REF INT` | `REF x` (or `@x`) | Caller passes an initialized variable by reference. |
-| `x OUT INT` | `OUT x`, `OUT VAR x`, `OUT x AS INT`, `OUT NULL` | Receives an assigned value. `OUT NULL` discards the out value (like C# `out _`). |
+| `x OUT INT` | `OUT x`, `OUT VAR x`, `OUT x AS INT` | Receives an assigned value. Discard it with `OUT NULL`, `OUT VAR _`, or `OUT _ AS INT`. |
 | `x IN INT` | `x` *(do not write `IN x` at call site — `XS9002`)* | Read-only by-reference parameter (useful for passing larger `STRUCTURE` values without copying). |
 | `values PARAMS INT[]` | `1, 2, 3` or an `INT[]` | Variable number of arguments. |
 
-Note: Always write `REF x` explicitly in modern Core—omitting `REF` on an assignable variable emits `warning XS9071` and auto-adds `REF` (still mutating the caller's variable!), while passing `NULL` to a `REF` parameter fails in Core (`XS1503` / `XS1510`). In Core, `@x` can take an address (in unsafe contexts) or pass by ref with `/vo7`.
+- Use `Int32.TryParse(input, OUT VAR _)` when only the success flag matters. Bare `OUT _` looks up a variable named `_` and fails with `XS0103` if none exists.
+- Write `REF x` explicitly in modern Core. Omitting `REF` on an assignable variable emits `warning XS9071` and auto-adds `REF`, still mutating the caller's variable. Passing `NULL` to a `REF` parameter fails in Core (`XS1503` / `XS1510`). In Core, `@x` can take an address (in unsafe contexts) or pass by ref with `/vo7`.
 
 ### Local functions
 
@@ -165,7 +176,18 @@ FUNCTION DemoTuples() AS VOID
     VAR summaryFirst := summary:first
     VAR summaryId := summary:Id
     Console.WriteLine(i"{summaryFirst} #{summaryId}")
+    (first, last) := TUPLE{last, first}             // swap existing values
 END FUNCTION
+```
+
+X# 3.1 rejects nested deconstruction and `FOREACH VAR (k, v) IN items`. Unpack one level at a time in the loop body. On .NET 8, `Dictionary<K,V>` yields `KeyValuePair<K,V>` values that support deconstruction.
+
+```xsharp
+VAR items := Dictionary<STRING, INT>{}{{"Ada", 42}}
+FOREACH VAR item IN items
+    VAR (k, v) := item
+    Console.WriteLine(i"{k} = {v}")
+NEXT
 ```
 
 For anonymous reference types (common in LINQ projections), use `CLASS { ... }`:

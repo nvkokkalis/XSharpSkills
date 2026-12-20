@@ -10,6 +10,11 @@ Use this guide for projects with `<Dialect>FoxPro</Dialect>` or containing Visua
   - **`FOX2` (`/fox2`)**: FoxPro-compatible parenthesized arrays (`aItems(1)`) and single-value array fill (note: can carry runtime overhead).
   - **`FOX3` (`/fox3`, X# 3.1)**: FoxPro-compatible dot syntax, `Cursor.Field` expressions inside codeblocks, `THISFORM` / `FindForm` rewriting, and improved member/static dot resolution. Also defines `__FOX3__` and is usable via `#pragma options("fox3", enable)`.
 
+### Resolving names and casts
+
+- With `/fox3`, use `Foo.:Bar` to select the static member on type `Foo` when a work area and a memory variable share its name. In that case `Foo.Bar` can resolve to the open cursor's field. Spell it `Foo->Bar` to select the field explicitly or `m.Foo.Bar` to read the memory variable's member.
+- The X# 3.1.1 source build parses FoxPro expressions such as `VARTYPE(CAST("123" AS Integer))` and `CAST("12" AS C(width + 1) NOT NULL)` even with standard headers disabled. The tested 3.1.0 compiler rejected these forms without headers. Check the project's compiler, headers and `XSharp.VFP` version before relying on native parsing. Verify macro evaluation and SQL null behavior separately.
+
 ## Language, classes, cursors, and SQL example
 
 FoxPro dialect supports `DEFINE CLASS ... ENDDEFINE`, `LPARAMETERS`, `DIMENSION` / `LOCAL ARRAY`, `WITH THIS ... ENDWITH`, `TEXT TO ... ENDTEXT`, `AND`/`OR`/`NOT`/`XOR` keywords, `ENDFOR`/`ENDFUNC`/`ENDPROC`/`ENDTRY`/`ENDWITH`, `SCAN ... ENDSCAN`, and VFP cursor/SQL commands:
@@ -113,4 +118,4 @@ Two pragmatic migration strategies (grounded in `VFP Port - Getting Started.md`)
   - `XSharp.VFP.Collection` enforces **all-keyed or all-unkeyed** items based on the first `Add()` call (mixing keyed and unkeyed items throws an exception). Keyed collections store items in a `SortedList<STRING, OBJECT>`, so `oBefore`/`oAfter` positioning applies only to unkeyed collections.
 - **Verifying VFP9 equivalence**: Never infer VFP9 runtime parity from compilation alone. When investigating subtle SQL, null, ordering, or command differences against Visual FoxPro 9, record exact versions (`VERSION(5)`), error numbers, inputs, and optimizer states (`SET OPTIMIZE`). When a local X# reference checkout is available, see `docs/Porting/VFP Port - Getting Started.md`.
 
-Verified on X# 3.1 (.NET 8, `Dialect=FoxPro`, `FOX1`/`FOX2`/`FOX3`, `AllowDot=true`, `AllowOldStyleAssignments=true`, matching X# 3.1 `XSharp.VFP` runtime).
+The main example uses X# 3.1 (.NET 8, `Dialect=FoxPro`, `FOX1`/`FOX2`/`FOX3`, `AllowDot=true`, `AllowOldStyleAssignments=true`, matching X# 3.1 `XSharp.VFP` runtime). The 3.1.1 cast comparison above checks compilation only.

@@ -79,7 +79,7 @@ Standard .NET TFM defines (such as `NET8_0_OR_GREATER`, `NET10_0_OR_GREATER`, `N
 | `<(x)>` | Match / Result | Extended expression (e.g., unquoted path) / smart stringify (leaves `(expr)` unquoted, quotes bare tokens). |
 | `<#x>` / `<%x%>` | Match | Single non-whitespace token / wildcard list (`a*,b*`). |
 | `[clause]` | Match / Result | Optional match clause (any order) / emitted only if matched (repeating when list-matched). |
-| `<"x">` / `<{x}>` / `<.x.>` | Result | Normal stringify / blockify (`{|| x}`) / logify (`TRUE` if matched, else `FALSE`). |
+| `<"x">` / `<{x}>` / `<.x.>` | Result | Normal stringify / blockify (`{\|\| x}`) / logify (`TRUE` if matched, else `FALSE`). |
 | `\<`, `;`, `;;` | Result | `\<` emits literal `<`; `;` separates multiple statements in one result; `;;` separates adjacent result statements across continuation lines. |
 
 ## Debugging macro and command expansions

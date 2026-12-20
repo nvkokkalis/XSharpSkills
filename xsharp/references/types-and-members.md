@@ -2,11 +2,13 @@
 
 Use `CLASS ... END CLASS` for reference types, `RECORD ... END RECORD` (or `RECORD CLASS ... END CLASS`) for value-equality reference records, `RECORD STRUCTURE ... END STRUCTURE` for value-type records, `STRUCTURE ... END STRUCTURE` for managed value types, `INTERFACE ... END INTERFACE` for contracts, and `ENUM ... END ENUM` for named integral values. Compatibility forms (`VOSTRUCT`, `UNION`) are dialect-specific; confirm the project dialect before using them.
 
-Examples below assume **modern X# 3.x** (Core dialect, .NET 8+, `AZ=true`, `Nullable=enable`).
+Examples below assume **modern X# 3.x** (Core dialect, .NET 8+, `AZ=true`, `AllowDot=true`, `ModernSyntax=true`, `Nullable=enable`).
 
 ## Records and primary constructors (X# 3.x)
 
-X# 3.1 supports records (`RECORD`, `RECORD CLASS`, `RECORD STRUCTURE`) and **primary constructors** on `RECORD`, `CLASS`, and `STRUCTURE`. Positional records synthesize `init`-only properties, value-based `==`/`!=`/`Equals`/`GetHashCode`, `ToString()`, and `Deconstruct`.
+In X# 3.1, a parameter list on a `CLASS` or `STRUCTURE` declares a **primary constructor**. Its parameters are available in initializers and instance members. Declare a field or property explicitly to expose one to callers. Additional constructors delegate through `SELF(...)`, as in `Greeter` below.
+
+Positional records also synthesize public properties, value-based equality and hashing, `ToString()`, and `Deconstruct`. The generated properties on `RECORD` and `RECORD CLASS` are init-only. Those on an ordinary `RECORD STRUCTURE` are writable. For example, after `VAR point := Point2D{1.0, 2.0}` you can assign `point:X := 3.0`.
 
 ```xsharp
 NAMESPACE MyApp.Models
@@ -18,13 +20,17 @@ END RECORD
 PUBLIC RECORD CLASS Employee
     PUBLIC PROPERTY Id AS INT AUTO GET INIT
     PUBLIC PROPERTY FullName AS STRING AUTO GET INIT := ""
-END RECORD
+END CLASS
 
 PUBLIC RECORD STRUCTURE Point2D(X AS REAL8, Y AS REAL8)
     PUBLIC METHOD DistanceSquared() AS REAL8 => X * X + Y * Y
 END STRUCTURE
 
 PUBLIC CLASS Greeter(prefix AS STRING)
+    PUBLIC CONSTRUCTOR()
+        SELF("Hello")
+    END CONSTRUCTOR
+
     PUBLIC METHOD Greet(target AS STRING) AS STRING => i"{prefix}, {target}!"
 END CLASS
 ```
@@ -85,14 +91,15 @@ END CLASS
 
 ## Visibility and hierarchy modifiers
 
-> **Important difference from C#**: Omitting an access modifier on a type, field, property, or method in X# makes it **`PUBLIC`** (not `internal` or `private`). Always specify `PRIVATE`, `PROTECT`, or `INTERNAL` explicitly for non-public members.
+Ordinary types and members default to **`PUBLIC`** in X#. Fields require at least one modifier. For example, `STATIC count AS INT` is public, `PRIVATE count AS INT` is private, and a bare `count AS INT` is invalid. Legacy `INSTANCE` fields default to `PROTECTED` and can bind through matching `ACCESS`/`ASSIGN` members.
 
 | Modifier | Synonym / notes | Scope / effect |
 |---|---|---|
 | `PUBLIC` | `EXPORT` | Visible everywhere (X# default when omitted). |
 | `INTERNAL` | — | Visible only within the same assembly (or `InternalsVisibleTo`). |
-| `PROTECT` | `PROTECTED` | Visible in declaring type and derived types. |
-| `INTERNAL PROTECT` | `INTERNAL PROTECTED` | Visible in same assembly or derived types. |
+| `PROTECTED` | `PROTECT` | Declaring type and derived types. |
+| `PROTECTED INTERNAL` | `INTERNAL PROTECTED`, `PROTECT INTERNAL`, `INTERNAL PROTECT` | Internal **or** protected access. |
+| `PRIVATE PROTECTED` | `PROTECTED PRIVATE`, `PRIVATE PROTECT`, `PROTECT PRIVATE` | Internal **and** protected access. |
 | `PRIVATE` | `HIDDEN` | Visible only inside the declaring type. |
 | `STATIC` | — | Context-dependent (4 meanings—see below). |
 | `CONST` / `INITONLY` | — | Compile-time constant / runtime `readonly` field initialized inline or in constructor. |
@@ -100,7 +107,27 @@ END CLASS
 | `ABSTRACT` / `SEALED` | — | Must be overridden / cannot be inherited or further overridden. |
 | `PARTIAL` / `EXTERN` / `VOLATILE` | — | Split type / external method (e.g., `[DllImport]`) / volatile field. |
 
-Legacy VO `INSTANCE` fields bind inside the class through matching `ACCESS`/`ASSIGN` members rather than directly to the backing field; avoid in new modern code.
+### Combining access modifiers
+
+```xsharp
+PUBLIC CLASS BaseWidget
+    PRIVATE PROTECTED METHOD Calculate() AS INT => 42
+    PROTECTED INTERNAL METHOD Describe() AS STRING => "Widget"
+    PUBLIC PROPERTY Code AS INT AUTO GET PRIVATE PROTECTED SET
+END CLASS
+
+PUBLIC CLASS Widget INHERIT BaseWidget
+    PUBLIC METHOD Refresh() AS VOID
+        SELF:Code := SELF:Calculate()
+    END METHOD
+END CLASS
+```
+
+In the same assembly, `Widget` can call both methods and set `Code`. An unrelated class in that assembly can call `Describe()` but cannot call `Calculate()` or set `Code`. A subclass in another assembly has the same restrictions when calling through `SELF`, assuming no `InternalsVisibleTo` grant. Everyone can read `Code`.
+
+### File-local classes
+
+Use `LOCAL CLASS Helper ... END CLASS` or `LOCAL STATIC CLASS Helpers ... END CLASS` at file or namespace level. Omit access modifiers. Only code in the same `.prg` can name the class, so another file in the same namespace can reuse the name. Types visible outside the file can use the helper in a method body. Keep it out of their base lists and member signatures, including private members.
 
 ### Four meanings of `STATIC` & function-vs-method precedence
 
@@ -156,13 +183,37 @@ END CLASS
 ```
 
 - Inside `SET` and `INIT` accessors, the implicit incoming argument is `VALUE`.
+- To restrict writes, put the narrower access modifier on the accessor. For example, `PUBLIC PROPERTY Id AS INT AUTO GET PRIVATE PROTECTED INIT` keeps the public getter and limits initialization to callers with both protected and internal access. The same modifier works on [`SET`](#combining-access-modifiers).
 - **Auto-property shorthand rules**: `PROPERTY Foo AS STRING AUTO` (no `GET`/`SET`) generates a **read-write** (`GET` + `SET`) auto-property; `AUTO GET` generates a **get-only** auto-property; writing `PROPERTY Foo AS STRING GET SET` without `AUTO` emits `warning XS9047` (still generates an auto-property).
 - Default indexers use `SELF[...]` (invoked as `account[0]`). Unlike C#, X# also allows **named indexed properties** (`account:Meta["tier"]`).
+
+### Default interface methods and explicit implementations
+
+On modern .NET, an instance method with a body in an `INTERFACE` supplies a default implementation. To implement a member explicitly, qualify its name with the interface and omit the access modifier. This works for methods (`METHOD IDisposable.Dispose() AS VOID`), properties, named indexers (`PROPERTY ILookup.ById[i AS INT] AS STRING`), and the default indexer (`ILabels.SELF`).
+
+```xsharp
+PUBLIC INTERFACE ILabels
+    PROPERTY Title AS STRING GET
+    PROPERTY SELF[i AS INT] AS STRING GET
+    METHOD First() AS STRING => SELF[0]
+END INTERFACE
+
+PUBLIC CLASS NumberLabels IMPLEMENTS ILabels
+    PROPERTY ILabels.Title AS STRING => "Labels"
+    PROPERTY ILabels.SELF[i AS INT] AS STRING => i:ToString()
+END CLASS
+
+FUNCTION ShowLabels() AS STRING
+    LOCAL labels := NumberLabels{} AS ILabels
+    RETURN labels:Title + " " + labels:First() + ", " + labels[1]
+END FUNCTION
+```
+
+Use the interface-typed reference for both the default method and the explicit members. Here `labels:First()` calls the implementation of `ILabels.SELF` with index `0`.
 
 ## Methods, expression bodies, and extension methods
 
 - **Expression-bodied members (`=>`)** are supported on methods, top-level functions, properties, property accessors (`GET =>`, `SET =>`, `INIT =>`), constructors, destructors, operators, and event accessors (`ADD =>`, `REMOVE =>`). (Note: `LOCAL FUNCTION` requires a block body with `END FUNCTION`.)
-- **Explicit interface implementation**: Qualify the member with the interface name, e.g., `METHOD IDisposable.Dispose() AS VOID`.
 - **Extension methods**: Put a `STATIC METHOD` inside a top-level `STATIC CLASS` and mark the first parameter with **`SELF`** (X#'s equivalent of C#'s `this` parameter modifier):
 
 ```xsharp
@@ -215,6 +266,27 @@ END CLASS
 ```
 
 Multiple attributes can be comma-separated inside one `[Attr1, Attr2];` block or stacked on separate `;`-terminated lines. Supported targets include `assembly:`, `module:`, `class:`, `method:`, `property:`, `field:`, `return:`, `param:`, `event:`, `enum:`, `interface:`, `structure:`, `constructor:`, and `delegate:`—including `[field: NonSerialized];` on auto-properties, `[return: MaybeNull];` on methods, `[NotNullWhen(TRUE)]` inline on `OUT` parameters for `TryGet*` methods under `<Nullable>enable</Nullable>` (`METHOD TryLookup(k AS STRING, [NotNullWhen(TRUE)] v OUT STRING?) AS LOGIC`), and `[property: JsonPropertyName("item_id")]` directly on `RECORD` primary-constructor parameters (`PUBLIC RECORD Item([property: JsonPropertyName("item_id")] Id AS INT)`).
+
+### Caller information
+
+Place caller attributes inline on optional parameters and omit those arguments at the call site. `CallerArgumentExpression` names the parameter whose argument text to capture.
+
+```xsharp
+USING System.Runtime.CompilerServices
+
+FUNCTION CheckSource(ok AS LOGIC, ;
+        [CallerArgumentExpression("ok")] expr := "" AS STRING, ;
+        [CallerMemberName] caller := "" AS STRING, ;
+        [CallerFilePath] sourceFile := "" AS STRING, ;
+        [CallerLineNumber] sourceLine := 0 AS INT) AS STRING
+    IF ok
+        RETURN ""
+    ENDIF
+    RETURN i"{caller} ({sourceFile}, {sourceLine}) {expr}"
+END FUNCTION
+```
+
+Use the captured expression for diagnostics. In X# 3.1, `CheckSource(count > 0)` can include extra spaces, and a member access such as `sample:Length` can appear as `sample . Length`. The compiler can also rewrite operators. Avoid using the string to reconstruct the original source.
 
 ## Operators and conversions
 

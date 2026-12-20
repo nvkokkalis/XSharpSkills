@@ -20,8 +20,9 @@ Use this skill for X# application code, modern .NET workflows, legacy modernizat
 - **Line-oriented blocks & `;` continuation**: Blocks end with `END CLASS`, `END METHOD`, `ENDIF`, `NEXT`, `END SWITCH`, etc. (not `{ }`). Put a trailing **`;`** to continue a line—**mandatory on standalone `[Attribute];` lines**, multiline fluent chains, and LINQ queries.
 - **Assignment & equality**: Assign with `:=`, compare with `==` / `!=`. Avoid single `=` for assignment (and in non-Core dialects, `=` on strings does `SetExact()` prefix matching).
 - **Member access & construction**: Instance members always accept `:` (`obj:Method()`, `SELF:Prop`); `.` works on static members/namespaces and on instance members when `AllowDot=true`. Construct with `TypeName{args}` (no `new` keyword).
-- **Visibility, casing & escaping**: Default visibility is **`PUBLIC`** (specify `PRIVATE`/`PROTECT`/`INTERNAL` explicitly). Identifiers are case-insensitive unless `/cs+` (avoid locals like `host`/`file` shadowing `Host`/`File`). Escape keywords and xBase type tokens (`date`, `next`, `end`, `array`) with **`@@`** (not `@`).
-- **Strings, interpolation & ranges**: Plain `"..."` strings do **not** escape backslashes—use `e"..."` or `ie"..."` for `\n`/`\t`. Interpolated format specifiers use **`::`** (`i"{val::F2}"`); never put single `:` member access inside `i"..."` under `AllowDot=true`. Put spaces around `..` after integer literals (`arr[1 .. 4]`).
+- Ordinary types and members default to **`PUBLIC`**. For derived access, `PRIVATE PROTECTED` requires both protected and internal access, while `PROTECTED INTERNAL` allows either. Use `LOCAL CLASS` for a file-local helper.
+- Identifiers are case-insensitive unless `/cs+` (avoid locals like `host`/`file` shadowing `Host`/`File`). Escape keywords and xBase type tokens (`date`, `next`, `end`, `array`) with **`@@`**.
+- Plain `"..."` strings keep backslashes literal. Use `e"..."` or `ie"..."` for `\n`/`\t`. Use **`::`** for formats (`i"{s:Length::D2}"`). With `AllowDot=true`, use `i"{s.Length}"` or a local for an unformatted member because `i"{s:Length}"` treats `Length` as a format. Put spaces around `..` after integer literals (`arr[1 .. 4]`).
 - **Operators, arrays & `SWITCH`**: Binary `~` is bitwise XOR (`^`/`**` is exponentiation). Array base depends on `AZ` (`AZ=true` is 0-based; `AZ=false` is 1-based). `SWITCH` auto-breaks every non-empty `CASE`—never write `EXIT` inside `SWITCH`.
 
 ## References
@@ -29,8 +30,8 @@ Use this skill for X# application code, modern .NET workflows, legacy modernizat
 ### Start here and modern X# language
 - [csharp-to-xsharp.md](references/csharp-to-xsharp.md) — **Read first if you know C#/.NET**: Rosetta table, top 16 pitfalls, `@@` keyword escaping, and pure-X# Roslyn capability matrix.
 - [basics.md](references/basics.md) — Entry points, namespaces, imports (`GLOBAL::`), built-in types, literals, variables, arrays/`Span<T>`, control flow, and `TRY`/`CATCH`.
-- [types-and-members.md](references/types-and-members.md) — `RECORD`, primary constructors, classes, structs, interfaces (`STATIC ABSTRACT`), modifiers, properties, indexers, extension methods (`SELF`), events, `[Attribute];`, operators, and XML docs.
-- [expressions-and-calls.md](references/expressions-and-calls.md) — Operator precedence, pattern checks (`IS [NOT]`, `ASTYPE`), nullability (`?`, `?:`, `??`, `??=`), ranges/indices, parameters (`OUT VAR`/`OUT NULL`), local functions, and tuples.
+- [types-and-members.md](references/types-and-members.md) — Records, primary constructors, `LOCAL CLASS`, compound visibility, interfaces and default methods, properties, indexers, extensions, events, attributes, operators, and XML docs.
+- [expressions-and-calls.md](references/expressions-and-calls.md) — Precedence, `IS [NOT]`, `ASTYPE`, nullability, version-sensitive `?[i]`, ranges, arguments, discards (`OUT VAR _`/`OUT NULL`), local functions, and tuples.
 - [advanced.md](references/advanced.md) — Generics, delegates/lambdas vs codeblocks, `ASYNC`/`AWAIT`, `FOREACH AWAIT`, `BEGIN USING AWAIT`, LINQ, `YIELD`, `USING VAR`, scoped blocks, `WITH`, and scripting (`xsi`, `XSharpScript`, `ExecScript`).
 - [language-core.md](references/language-core.md) — Grammar coverage map across all language references.
 

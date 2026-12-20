@@ -9,7 +9,7 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 - **Line-oriented, keyword-terminated blocks**: Statements end at the newline; blocks close with `END CLASS`, `END METHOD`, `ENDIF`, `NEXT`, `END SWITCH`, `END TRY`, etc., not `{ }`.
 - **Dual-role semicolon `;`**: A **trailing `;`** at the end of a line (optionally followed by `//` or `/* ... */` comments) is **line continuation**—do NOT put `;` at the end of normal statements like in C#, or you will glue the next line onto the current statement. A **mid-line `;`** followed by another statement on the same line acts as a **statement separator** (`a := 1 ; b := 2`). Put `;` at the end of `[Attribute];` lines above declarations.
 - **No `new` operator for construction**: Instantiate types with `TypeName{args}` and optional object/collection initializers `{Prop := val}` or `{item1, item2}`.
-- **Default visibility is `PUBLIC`**: Omitting an access modifier on a type, field, property, or method makes it `PUBLIC` (the opposite of C#'s `internal` and `private`).
+- Ordinary types and members default to **`PUBLIC`**. A field needs a modifier. For example, `STATIC count AS INT` is public and `PRIVATE count AS INT` is private.
 - **Case-insensitive by default**: Identifiers match case-insensitively unless `/cs+` (`<CS>true</CS>`) is enabled. Avoid naming a local variable the same as a static type used in the same method (e.g., `VAR host := builder:Build()` shadows `Host.CreateApplicationBuilder(...)` and fails with `error XS0841`, just like `VAR file`/`File` or `VAR path`/`Path`), and avoid parameter/member collisions differing only in case (or qualify members with `SELF:`).
 
 ## C# to modern X# Rosetta table
@@ -17,6 +17,8 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 | Concept | C# | Modern X# (Core, X# 3.x) |
 |---|---|---|
 | File-scoped namespace | `namespace App.Models;` | `NAMESPACE App.Models` |
+| File-local helper class | `file class Helper { }` | `LOCAL CLASS Helper`<br>`END CLASS` (top level, omit access modifiers) |
+| Compound accessibility | `private protected`<br>`protected internal` | `PRIVATE PROTECTED` (protected **and** internal)<br>`PROTECTED INTERNAL` (protected **or** internal) |
 | Block namespace | `namespace App { ... }` | `BEGIN NAMESPACE App ... END NAMESPACE` |
 | Imports / global / static / alias | `using Sys;`<br>`global using Sys;`<br>`using static System.Math;`<br>`using Dict = ...;` | `USING Sys`<br>`GLOBAL USING Sys`<br>`USING STATIC System.Math`<br>`USING Dict := ...` |
 | Entry point | `static void Main(string[] args)`<br>`static async Task Main()` | `FUNCTION Start(args AS STRING[]) AS VOID`<br>`ASYNC FUNCTION Start() AS Task` |
@@ -30,6 +32,7 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 | Inheritance & interfaces | `class B : A, IDisposable`<br>`interface IC : IA, IB` | `CLASS B INHERIT A IMPLEMENTS IDisposable`<br>`INTERFACE IC INHERIT IA, IB` |
 | `this` / `base` | `this.Prop`, `base(x)` | `SELF:Prop`, `SUPER(x)` |
 | Auto / init / expr property | `public string Name { get; init; } = "";`<br>`public int Len => Name.Length;` | `PUBLIC PROPERTY Name AS STRING AUTO GET INIT := ""`<br>`PUBLIC PROPERTY Len AS INT => Name:Length` |
+| Restricted setter | `public int Code { get; private protected set; }` | `PUBLIC PROPERTY Code AS INT AUTO GET PRIVATE PROTECTED SET` |
 | Indexer | `public string this[int i] { get => ...; }` | `PUBLIC PROPERTY SELF[i AS INT] AS STRING`<br>`    GET => ...`<br>`END PROPERTY` |
 | Method / expression body | `public int Double(int x) => x * 2;` | `PUBLIC METHOD Double(x AS INT) AS INT => x * 2` |
 | Extension method | `public static bool IsBlank(this string? s)` | `PUBLIC STATIC METHOD IsBlank(SELF s AS STRING?) AS LOGIC` |
@@ -41,10 +44,10 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 | Switch with type pattern | `switch (o) { case string s when s.Length > 0: ...; break; default: ...; break; }` | `SWITCH o`<br>`CASE s AS STRING WHEN s:Length > 0`<br>`    ...`<br>`OTHERWISE`<br>`    ...`<br>`END SWITCH` |
 | Loops & jumps | `for (int i = 0; i < n; i++)`<br>`foreach (var x in xs)`<br>`await foreach (var x in xs)`<br>`break;` / `continue;` | `FOR LOCAL i := 0 AS INT TO n - 1 ... NEXT`<br>`FOREACH VAR x IN xs ... NEXT`<br>`FOREACH AWAIT VAR x IN xs ... NEXT`<br>`EXIT` / `LOOP` |
 | `using` / `await using` | `using var s = Open();`<br>`await using (var r = ...)` | `USING VAR s := Open()`<br>`BEGIN USING AWAIT VAR r := ... END USING` |
-| `out var` / discard | `int.TryParse(s, out var n)`<br>`int.TryParse(s, out _)` | `Int32.TryParse(s, OUT VAR n)`<br>`Int32.TryParse(s, OUT NULL)` |
+| `out var` / discard | `int.TryParse(s, out var n)`<br>`int.TryParse(s, out _)` | `Int32.TryParse(s, OUT VAR n)`<br>`Int32.TryParse(s, OUT VAR _)` or `Int32.TryParse(s, OUT NULL)`. Bare `OUT _` needs a variable named `_`. |
 | Lambda | `x => x * 2`<br>`(x) => { ... }` | `{ x => x * 2 }`<br>`{ x AS INT => ... }` |
 | Tuple & deconstruction | `(int Id, string Name) t = (1, "a");`<br>`var (id, _) = t;` | `LOCAL t := TUPLE{1, "a"} AS (Id AS INT, Name AS STRING)`<br>`VAR (id, _) := t` |
-| Ranges & indices | `arr[^1]`, `arr[1..4]`, `arr[..2]` | `arr[^1]`, `arr[1 .. 4]`, `arr[.. 2]` |
+| Ranges & indices | `arr[^1]`, `arr[1..4]`, `arr[..2]`, `arr[..]` | `arr[^1]`, `arr[1 .. 4]`, `arr[.. 2]`, `arr[0 ..]` (`AZ=true`) |
 | `STATIC` scope & visibility | `private` / `internal` file helpers | `STATIC FUNCTION` / `STATIC GLOBAL` = **file-private**; `STATIC LOCAL` = persistent local |
 | Global namespace alias | `global::System.Console` | `GLOBAL::System.Console` |
 | Static abstract / generic math | `static abstract T Create();` | `STATIC ABSTRACT METHOD Create() AS T` (`WHERE T IS INumber<T>`) |
@@ -66,7 +69,7 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 2. **Plain `"..."` strings do NOT interpret backslash escapes (unlike `CHAR` literals)**:
    `"C:\temp\new"` is already literal (embed a literal `"` by doubling it: `"She said ""hi"""`, which also works in `i"..."` and `e"..."`). For `\n`, `\r`, `\t`, `\"`, `\\`, `\x`, `\u`, prefix with `e` (or `ie`/`ei`): `e"line1\nline2"`, `ie"row\t{count}"`. By contrast, **`CHAR` literals (`'\n'`, `'\t'`, `'\\'`, `c'\n'`) DO process backslash escapes**.
 3. **Interpolated string colons (`:` vs `::`) and alignment**:
-   Use **`::`** before format specifiers (`i"{value::F2}"`) so they work regardless of `AllowDot`. Conversely, when `AllowDot=true` (Core default), a single `:` inside `{...}` is treated as a format separator—so **`i"{obj:Prop}"` silently prints `obj.ToString()` instead of `obj:Prop` with zero compiler warning!** Inside `i"..."`, always use `{obj.Prop}` (with `AllowDot=true`) or extract `VAR p := obj:Prop` into a local first. Escape literal braces as `{{` and `}}`. Also note that **`,alignment` (`i"{n,5}"`) is silently ignored in X# 3.1**—use `String.Format("{0,5}", n)` or `:PadLeft(5)` for fixed-width padding.
+   X# looks for **`::`** before checking for a single format colon. For `VAR s := "abc"`, `i"{s:Length::D2}"` prints `03` in either mode. With `AllowDot=true`, `i"{s:Length}"` silently formats `s` and prints `abc`. Use `i"{s.Length}"` or extract a local first. Escape literal braces as `{{` and `}}`. X# 3.1 ignores alignment in `i"{n,5}"`, so use `String.Format("{0,5}", n)` or `:PadLeft(5)`.
 4. **Ranges need spaces around `..` after integer literals**:
    Writing `nums[1..4]` fails with `error XS9002: Parser: unexpected input '.4'` because the lexer reads `1.` as a floating-point literal. Write `nums[1 .. 4]`, `nums[.. 2]`, and `nums[2 ..]`.
 5. **Assignment is `:=`, not `=`**:
@@ -76,7 +79,7 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 7. **`SWITCH` auto-breaks and forbids `EXIT`**:
    Do not write `EXIT` or `BREAK` to end a `CASE` in `SWITCH`; `EXIT` inside `SWITCH` is a compile error. Empty consecutive `CASE` labels fall through to the next non-empty case automatically.
 8. **Default visibility is `PUBLIC` (not `private` / `internal`)**:
-   Always write `PRIVATE`, `PROTECT`, or `INTERNAL` explicitly whenever you want encapsulation.
+   Specify non-public access explicitly. A subclass in another assembly can use `PROTECTED INTERNAL` through `SELF`. With `PRIVATE PROTECTED` it also needs internal access. See [combining access modifiers](types-and-members.md#combining-access-modifiers). Legacy `INSTANCE` fields default to `PROTECTED`.
 9. **Escaping keywords uses `@@`, not `@` — including xBase type names in Core**:
    `@x` is address-of / `REF`. Prefix hard keywords and xBase type tokens with `@@` whenever you use them as **local variables, parameters, record parameters, fields, or unqualified references** (`LOCAL @@date := "2026" AS STRING`, `LOCAL @@end := 10 AS INT`, `RECORD Event(@@Date AS STRING)`). Even in `Core`, unescaped `date`/`array`/`float`/`usual`/`symbol`/`currency`/`binary` in declarations fail with `XS9007` or `XS9002`. After `:` or `.` member access (`Random.Shared:Next`, `Console.In`, `range:End`), X# 3.1 Core accepts keywords directly, though `@@Next`/`@@In`/`@@End` also work and may be needed in older dialects.
    - Common hard keywords that require `@@` in declarations/unqualified expressions (`XSharpLexer.g4`): `ACCESS`, `AS`, `ASSIGN`, `BEGIN`, `BREAK`, `CASE`, `CAST`, `CLASS`, `DECLARE`, `DEFINE`, `DIM`, `DO`, `DOWNTO`, `ELSE`, `ELSEIF`, `END`, `EXIT`, `EXPORT`, `FIELD`, `FOR`, `FUNCTION`, `GLOBAL`, `HIDDEN`, `IF`, `IIF`, `INHERIT`, `INSTANCE`, `IS`, `LOCAL`, `LOOP`, `MEMBER`, `MEMVAR`, `METHOD`, `NAMEOF`, `NEXT`, `OTHERWISE`, `PARAMETERS`, `PRIVATE`, `PROCEDURE`, `PROTECTED`, `PUBLIC`, `RECOVER`, `RETURN`, `SELF`, `SEQUENCE`, `SIZEOF`, `STATIC`, `STEP`, `STRICT`, `SUPER`, `TO`, `TYPEOF`, `UNION`, `UPTO`, `USING`, `WHILE`, `CATCH`, `FINALLY`, `THROW` — plus xBase type tokens (`ARRAY`, `BINARY`, `CODEBLOCK`, `CURRENCY`, `DATE`, `FLOAT`, `PSZ`, `SYMBOL`, `USUAL`).
@@ -87,7 +90,7 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 12. **Array indexing depends on `AZ` (`/az`)**:
     With `AZ=false` (default in many legacy dialects), CLR arrays are 1-based (`arr[1]` is the first element). With `AZ=true` (recommended for modern Core), arrays are 0-based (`arr[0]`), matching `.NET` APIs, `Index` (`^1`), and `Range` (`1 .. 4`).
 13. **`FOR` upper bounds are inclusive, and `DOWNTO` subtracts `STEP`**:
-    `FOR VAR i := 0 TO n - 1` iterates `0, 1, ..., n - 1` (like `i <= n - 1`). With `DOWNTO`, always use a **positive** `STEP` (`FOR VAR i := 6 DOWNTO 0 STEP 2` → `6, 4, 2, 0`); writing `DOWNTO ... STEP -2` lowers to `i -= (-2)` (`i += 2`) and creates an **infinite loop**! (With `TO`, use `STEP -2` to step downward.)
+    `FOR VAR i := 0 TO n - 1` visits `0, 1, ..., n - 1`. Use positive steps with `UPTO` and `DOWNTO`. Both `6 DOWNTO 0 STEP 2` and `6 TO 0 STEP -2` count down by two. A negative step with `DOWNTO` increases the counter.
 14. **Methods are non-`VIRTUAL` by default (unless `/vo3+`)**:
     Mark overridable base methods `VIRTUAL` and derived overrides `OVERRIDE` (enable `EnforceOverride=true` in modern projects so mistakes fail at compile time).
 15. **`LOCAL FUNCTION` requires a block body, and top-level `FUNCTION` beats class `METHOD`**:
@@ -100,6 +103,10 @@ Instance member access in examples uses `:` because `:` works in every dialect a
 Verified empirically against X# 3.1 (`XSharp.g4`, `XSharpTreeTransformationCore.cs`, and `.NET 8` Core builds).
 
 ### Supported modern .NET / Roslyn capabilities in pure X# 3.1
+- Use [`LOCAL CLASS`](types-and-members.md#file-local-classes) for a helper restricted to one source file. `INTERNAL CLASS` gives assembly-wide access.
+- Use an interface-typed receiver for [default methods and explicitly implemented properties or indexers](types-and-members.md#default-interface-methods-and-explicit-implementations).
+- Positional `RECORD` and `RECORD CLASS` properties are init-only. Positional `RECORD STRUCTURE` properties are writable. A regular class primary constructor needs an explicit member to expose a parameter.
+- Conditional indexing (`s?[i]`) depends on the compiler build. The tested 3.1.0 rejects it, while the 3.1.1 source build accepts it. See [null-safe navigation](expressions-and-calls.md#nullable-types-and-null-safe-navigation) for a portable guard.
 - **`GLOBAL::` root namespace alias**: `GLOBAL::System.Console.WriteLine(...)` works.
 - **Consuming `Span<T>`, `ReadOnlySpan<T>`, and `Memory<T>`**: `text:AsSpan()[1 .. 4]`, `FOREACH VAR ch IN span`, and `arr:AsMemory(1, 2)` all compile and run cleanly.
 - **`STATIC ABSTRACT`, `STATIC VIRTUAL`, and `STATIC CONSTRUCTOR` on interfaces**: Supported for .NET 7+ generic math (`WHERE T IS INumber<T>`, `T.Zero`, custom `STATIC ABSTRACT METHOD` contracts) and static interface initialization (`STATIC CONSTRUCTOR()`).
@@ -114,6 +121,8 @@ Verified empirically against X# 3.1 (`XSharp.g4`, `XSharpTreeTransformationCore.
 | Nullable array & tuple shorthand (`string[]?`, `string?[]`, `(int, string)?`) | No (fails with `XS9002`: `?` attaches only to `typeName`) | Use `List<STRING?>` / `IReadOnlyList<STRING?>` and `Nullable<ValueTuple<INT, STRING>>` |
 | Target-typed `new()` (`List<int> xs = new();`) | No (`{}` is a literal array) | Always specify the type name: `VAR xs := List<INT>{}` |
 | Bare tuple literal `(1, "a")` in expressions | No under `ModernSyntax=true` (`XS9224`: parsed as legacy comma expression list) | Write `TUPLE{1, "a"}` or `TUPLE(1, "a")` (bare `(INT, STRING)` works in type positions) |
+| Nested or loop-header deconstruction | No | Use `FOREACH VAR item IN items`, then `VAR (k, v) := item` inside the loop. Unpack nested tuples one level at a time. |
+| Throw expression (`s ?? throw ...`) | No | Use `IF s IS NULL` with a `THROW` statement and `ENDIF`. |
 | Open generic `typeof(List<>)` without space | No (`<>` lexes as `!=` → `XS9002`) | Insert a space: `TYPEOF(List< >)` (multi-arg `TYPEOF(Dictionary<,>)` needs no space) |
 | Record `with { Age = 30 }` clone expression | No (`WITH` is a member-shorthand statement block) | Construct a new record instance or provide a helper method |
 | Primary-constructor base arguments (`class Sub(int x) : Base(x)`) | No (`INHERIT Base(x)` fails with `XS9002`; note `RECORD Sub INHERIT Base` itself works) | Declare an explicit `CONSTRUCTOR(x AS INT)` calling `SUPER(x)` |
@@ -122,14 +131,13 @@ Verified empirically against X# 3.1 (`XSharp.g4`, `XSharpTreeTransformationCore.
 | Interpolated string alignment (`$"{n,5}"`) | Silently ignored in X# 3.1 (prints `n` unpadded) | Use `String.Format("{0,5}", n)` or `:PadLeft(5)` / `:PadRight(5)` |
 | `#elif` preprocessor directive | No (silently skipped in false `#if` branch; `XS9002` in true branch) | Nest `#if` inside `#else` |
 | C# 7.3+ / 8+ generic constraints (`notnull`, `unmanaged`, `class?`) | No (`XS0246` / `XS9002`) | Use `CLASS`, `STRUCTURE`, base/interface types, and `NEW()`. When implementing a BCL interface method with `where T : notnull` (e.g., `ILogger.BeginScope<TState>`), use an **explicit interface implementation** (`METHOD ILogger.BeginScope<TState>(...)`) to avoid `XS0425` |
-| C# 12 `using` tuple/pointer aliases (`using P = (int, string);`, `using unsafe ...`) | No (`XS9002`; generic type aliases `USING IntList := List<INT>` DO work) | Use a `RECORD`, `STRUCTURE`, or standard generic `USING Alias := Namespace.Type<T>` |
+| C# 12 tuple/pointer aliases and `USING UNSAFE Alias := ...` | No (`XS9002`) | Alias a named type with `USING IntList := System.Collections.Generic.List<INT>`. The separate static import form `USING STATIC UNSAFE System.Math` compiles with `/unsafe+`. |
 | Named `OUT VAR` (`TryParse(result := OUT VAR n)`) | No (`XS9002` / `XS9065`) | Pass `OUT VAR n` positionally or declare `LOCAL n` first and pass `result := OUT n` |
 | Postfix null-forgiving operator (`expr!` / `null!`) | No (`!` is prefix logical NOT; fails with `XS9002`) | Null-check with `IF expr IS NOT NULL`, use nullable field `Type?`, or assign in `CONSTRUCTOR` |
 | `ref struct` / `readonly struct` / `ref return` declarations | No (fails with `XS9002`) | Consume BCL `Span<T>`/`ReadOnlySpan<T>` directly; use regular `STRUCTURE` with `INITONLY` fields |
 | `partial method` declarations | No (fails with `XS9002`) | Use `VIRTUAL` hook methods, events, or delegates |
 | C#-targeted Roslyn Source Generators (`[GeneratedRegex]`, `[JsonSerializable]`, `[LoggerMessage]`, WinForms `ApplicationConfiguration`) | C# generators do not emit into pure `.xsproj` builds | Use pure-X# runtime APIs: `Regex{"...", RegexOptions.Compiled}`, `JsonSerializer` with shared `JsonSerializerOptions`, `LoggerMessage.Define<...>`, explicit `Application.SetHighDpiMode(...)` |
 | `required` property modifier | No | Use primary constructor parameters or constructor + `AUTO GET INIT` |
-| `file`-scoped types (`file class Foo`) | No | Use `INTERNAL CLASS Foo` |
 | Top-level statements (outside FoxPro) | No in Core/VO/Vulcan/XPP/Harbour | Put startup code in `FUNCTION Start() AS VOID` (or `ASYNC FUNCTION Start() AS Task`) |
 | `async` lambda shorthand (`async x => ...`) | No on `{ => }` lambda rule | Use `ASYNC DELEGATE(x AS Type) { ... }` or call an `ASYNC METHOD` from `{ x => RunAsync(x) }` |
 

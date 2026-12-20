@@ -52,7 +52,7 @@ Shared xBase runtime functions live in `XSharp.RT` (used in non-Core dialects: `
 | String formatting & trimming | `i"{val::F2}"`, `s:Trim()`, `s:Substring(...)`, `s:IndexOf(...)` | `Transform()`, `Str()`, `AllTrim()`, `SubStr()`, `At()` |
 | Dates & currency | `DateTime`, `DateOnly`, `DateTimeOffset`, `DECIMAL` | `DATE`, `CToD()`, `DToC()`, `SetDateFormat()`, `SetEpoch()`, `CURRENCY` |
 | File I/O | `System.IO.File`, `StreamReader`, `FileStream` | `FOpen()`, `FRead()`, `FWrite()`, `FClose()` (xBase integer handles) |
-| Dynamic dispatch / callbacks | Interfaces, generics, `{ x => ... }` lambdas (`Func<>`/`Action<>`) | `CODEBLOCK` (`{|x| ...}`), `Eval()`, `MCompile()`, `MExec()`, `Send()` |
+| Dynamic dispatch / callbacks | Interfaces, generics, `{ x => ... }` lambdas (`Func<>`/`Action<>`) | `CODEBLOCK` (`{\|x\| ...}`), `Eval()`, `MCompile()`, `MExec()`, `Send()` |
 | Error handling | `TRY` / `CATCH` / `FINALLY` / `THROW` | `ErrorBlock()`, `BEGIN SEQUENCE` / `RECOVER` |
 
 When maintaining existing xBase code, **do not blindly substitute .NET APIs** without checking formatting, rounding, encoding, and `RuntimeState` dependencies below.

@@ -24,7 +24,7 @@ Inspect `VO15` when maintaining declarations with omitted types. Check `VO11` th
 | `DATE` | xBase date values. Check empty dates before converting to .NET date types. |
 | `CURRENCY` | Fixed-scale monetary values. Check conversions and rounding when crossing a .NET API boundary. |
 | `SYMBOL` | Symbol values such as `#LastName`. Check the expected type before substituting a string. |
-| `CODEBLOCK` | Executable xBase block such as `{|item| item}`, evaluated with `Eval` or supplied to a runtime function. |
+| `CODEBLOCK` | Executable xBase block such as `{\|item\| item}`, evaluated with `Eval` or supplied to a runtime function. |
 | `PSZ` | Pointer-oriented string interop. Check encoding, ownership, and lifetime at the native call boundary. |
 
 ## Mixed arrays and callbacks

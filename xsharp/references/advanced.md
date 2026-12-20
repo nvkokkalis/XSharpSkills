@@ -70,7 +70,25 @@ END FUNCTION
 
 - **Lambda body forms**: `{ params => body }` accepts (1) a single expression (`{ x => x * 2 }`), (2) a single-line comma-separated expression list returning the last expression (`{ x AS INT => x += 1, x * 2 }`), or (3) a multi-line statement block whose first statement **must start on a new line** after `=>` (putting `{ x AS INT => RETURN x * 2 }` on one line fails with `XS9002`).
 - **Async callbacks**: `{ ... => ... }` lambdas do not take a leading `ASYNC` keyword in X# grammar; for inline async callbacks use `ASYNC DELEGATE(...) { ... }`, or wrap an `ASYNC METHOD` call inside `{ ctx => HandleAsync(ctx) }`.
-- **Method groups & explicit delegate construction**: Standard method-group conversion works directly (`LOCAL fn := MyStaticMethod AS Func<INT, INT>` or `LOCAL instFn := obj:AddTo AS Func<INT, INT>`). In existing VO/X# code you may also see the explicit delegate constructor form `MyDelegate{obj, @MyClass.AddTo()}`.
+- **Method groups** can infer a delegate type when the signature is unambiguous (`VAR fn := String.IsNullOrEmpty`). Give an explicit target such as `LOCAL instFn := obj:AddTo AS Func<INT, INT>` to resolve overloads. Existing VO/X# code may use `MyDelegate{obj, @MyClass.AddTo()}`.
+- **Expression trees** need an explicit expression-tree target. With `USING System.Linq.Expressions`, write `LOCAL positive := { n AS INT => n > 0 } AS Expression<Func<INT, LOGIC>>`. Use a single expression. Translation to a database query depends on the provider.
+
+For **by-reference lambdas**, match the delegate's parameter types and `REF`/`OUT` modifiers.
+
+```xsharp
+PUBLIC DELEGATE Adjust(value REF INT, original OUT INT) AS VOID
+
+FUNCTION DemoAdjust() AS VOID
+    LOCAL increment AS Adjust
+    increment := { value REF INT, original OUT INT =>
+        original := value
+        value += 1
+    }
+    VAR count := 4
+    increment(REF count, OUT VAR before)
+    Console.WriteLine(i"{before} -> {count}")  // 4 -> 5
+END FUNCTION
+```
 
 ### Legacy xBase codeblocks (non-Core dialects)
 
@@ -116,7 +134,7 @@ END CLASS
 
 ## LINQ and iterators
 
-Both LINQ **method syntax** (with `{ x => ... }` lambdas) and **query expression syntax** (with `;` line continuations) are fully supported when `USING System.Linq` is in scope:
+Import `System.Linq` for standard LINQ operators. Query expressions can specify range variable types after `FROM` and `JOIN` and sort by multiple keys in one `ORDERBY` clause.
 
 ```xsharp
 USING System.Collections.Generic
@@ -125,24 +143,25 @@ USING System.Linq
 PUBLIC RECORD Order(Customer AS STRING, Total AS DECIMAL)
 END RECORD
 
-FUNCTION DemoLinq(orders AS IEnumerable<Order>) AS VOID
+FUNCTION DemoLinq(orders AS IEnumerable<Order>, customers AS IEnumerable<STRING>) AS VOID
     // Query syntax (trailing ; continues the query across lines)
-    VAR bigOrders := FROM o IN orders ;
+    VAR bigOrders := FROM o AS Order IN orders ;
+                     JOIN customer AS STRING IN customers ON o:Customer EQUALS customer ;
                      LET tax := o:Total * 0.2m ;
                      WHERE o:Total >= 100m ;
-                     ORDERBY o:Total DESCENDING ;
+                     ORDERBY o:Total DESCENDING, o:Customer ASCENDING ;
                      SELECT CLASS { o:Customer, GrandTotal := o:Total + tax }
 
-    // Method syntax (fluent chaining also uses ; across lines)
-    VAR names := orders ;
-        :Where({ o => o:Total >= 100m }) ;
-        :OrderByDescending({ o => o:Total }) ;
-        :Select({ o => o:Customer }) ;
+    // Continue with method syntax and execute the query
+    VAR names := bigOrders ;
+        :Where({ row => row:GrandTotal >= 150m }) ;
+        :Select({ row => row:Customer }) ;
         :ToList()
+    Console.WriteLine(String.Join(", ", names))
 END FUNCTION
 ```
 
-Supported query clauses: `FROM`, `LET`, `WHERE`, `JOIN x IN seq ON k1 EQUALS k2 [INTO grp]`, `ORDERBY expr [ASCENDING|DESCENDING]`, `GROUP expr BY key`, `SELECT`, and `INTO` continuations.
+Omit `AS Type` for inferred range variables (`FROM o IN orders`). Use `JOIN ... ON k1 EQUALS k2 INTO grp` for a group join or `GROUP o BY o:Customer INTO grp` to continue a query over groups.
 
 ### Iterators (`YIELD RETURN` / `YIELD BREAK`)
 
@@ -167,15 +186,10 @@ FUNCTION ScopedBlocksDemo(path AS STRING, syncRoot AS OBJECT) AS INT
     USING VAR stream := File.OpenRead(path)
     VAR length := (INT) stream:Length
 
-    // Explicit block using (also supports BEGIN USING AWAIT for IAsyncDisposable)
-    BEGIN USING VAR reader := StreamReader{stream}
+    // Explicitly typed resource, disposed at END USING
+    BEGIN USING LOCAL reader := StreamReader{stream} AS StreamReader
         Console.WriteLine(reader:ReadLine())
     END USING
-
-    // Monitor lock
-    BEGIN LOCK syncRoot
-        // Critical section
-    END LOCK
 
     // Explicit overflow checking / unchecking blocks
     BEGIN CHECKED
@@ -185,13 +199,16 @@ FUNCTION ScopedBlocksDemo(path AS STRING, syncRoot AS OBJECT) AS INT
     // Local lexical scope block
     BEGIN SCOPE
         VAR temp := length * 2
-        Console.WriteLine(temp)
+        BEGIN LOCK syncRoot
+            Console.WriteLine(temp)
+        END LOCK
     END SCOPE
 
     RETURN length
 END FUNCTION
 ```
 
+- Use `BEGIN USING VAR reader := StreamReader{stream}` for an inferred type, or `BEGIN USING AWAIT resource` for async disposal.
 - `BEGIN UNSAFE ... END UNSAFE` and `BEGIN FIXED ... END FIXED` require `<Unsafe>true</Unsafe>` (`/unsafe+`); see [interop-and-unsafe.md](interop-and-unsafe.md).
 - `WITH expr ... END WITH` lets you omit the target expression before `:Member` / `.Member` inside the block.
 
