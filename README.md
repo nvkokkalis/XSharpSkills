@@ -118,6 +118,7 @@ Most scripts also support `-Json` (or `-Format Json`) for scripting and CI pipel
 ```text
 .
 ├── README.md                  # You are here
+├── LICENSE                    # MIT License
 ├── AGENTS.md                  # Maintenance rules & invariants for all 10 skills
 ├── xsharp/                    # Flagship X# application development skill (22 guides)
 ├── xsharp-probe/              # Disposable %TEMP% X# scratch runner
@@ -133,3 +134,9 @@ Most scripts also support `-Json` (or `-Format Json`) for scripting and CI pipel
 
 - **Maintaining or extending these skills**: Follow [AGENTS.md](AGENTS.md) and [xsharp/references/maintenance-checklist.md](xsharp/references/maintenance-checklist.md).
 - **Official X# documentation**: <https://www.xsharp.eu/help>
+
+---
+
+## License
+
+This repository and all included skills and helper scripts are licensed under the [MIT License](LICENSE).
