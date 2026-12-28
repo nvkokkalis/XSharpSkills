@@ -52,7 +52,7 @@ Once the SDK-style project builds and tests pass, tighten compiler switches **on
 2. **`<EnforceOverride>true</EnforceOverride>`** — Surface accidental method hiding vs `OVERRIDE`/`NEW` (note methods are non-`VIRTUAL` unless `/vo3+`).
 3. **`<AllowOldStyleAssignments>false</AllowOldStyleAssignments>`** — Eliminate ambiguous `=` assignments in favor of `:=`.
 4. **`<ModernSyntax>true</ModernSyntax>`** *(when leaving legacy lexical quirks behind)* — Disables `*` / `&&` comments and `[...]` bracketed strings; replace them with `//`, `.AND.`, and `"..."`.
-5. **`<NamedArgs>true</NamedArgs>` and `<AllowDot>true</AllowDot>`** — Align with modern .NET and Core defaults (remember to audit any `i"{obj:Prop}"` interpolated strings if enabling `AllowDot=true`; use `{obj.Prop}` or a local variable inside `i"..."`).
+5. **`NamedArgs` and `AllowDot`** — Review each switch separately. Enabling `NamedArgs` can turn [assignments in calls](expressions-and-calls.md#parameters-arguments-and-local-functions) into named arguments. Check both the argument order and local values after the call. Enabling `AllowDot` changes the meaning of `i"{obj:Prop}"`. Interpolate a local or use `i"{obj.Prop}"` once dots are enabled.
 6. **Nullable reference types**: Adopt `#nullable enable` file-by-file before enabling `<Nullable>enable</Nullable>` project-wide.
 
 ### High-risk switch: `AZ=false` → `AZ=true` (1-based → 0-based arrays)

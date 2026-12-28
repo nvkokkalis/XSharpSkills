@@ -39,11 +39,23 @@ X# includes a compile-time preprocessor supporting C-style directives, `#nullabl
 ### Critical preprocessor syntax traps
 
 - **No `#elif` / `#elseif` (silent skip trap!)**: X# does not recognize `#elif`. Inside a **false** `#if` branch, `#elif cond` is **silently skipped as dead code** (zero errors/warnings, branch never compiles!); inside a **true** `#if` branch, it fails with `XS9002`. Always nest `#if` inside `#else`.
-- **`#if` expressions vs built-in macros**: `#if` evaluates X# comparison/logical expressions over `#define` symbols (undefined identifiers evaluate to `FALSE`). However, built-in macros like `__ARRAYBASE__` fail inside `#if` in X# 3.1 (`XS9002`)—use `#ifdef` / `#ifndef` for built-in flag macros (such as `__XSHARP3__`, `__DIALECT_CORE__`) or a normal runtime `IF __ARRAYBASE__ == 0`.
+- **Macro presence and value** answer different questions. Use `#ifdef __DIALECT_FOXPRO__` to detect the dialect. On the tested 3.1.1 compiler, `#ifdef __FOX3__` takes the true branch even with `/fox3-` or Core because the option macro exists. Inspect the switch in the `.rsp` and any source pragmas. For portable conditional compilation, supply a project symbol via `DefineConstants` only when the feature is enabled.
 - **Function-like `#define` spacing**: `#define DOUBLE_IT(x) ((x) * 2)` requires **no whitespace** before `(`. Adding a space (`#define DOUBLE_IT (x) ...`) defines a plain object-like macro whose expansion literally starts with `(x)` (`XS0103` / `XS0246`).
-- **`#define` dot protection & bracketed strings**: `#define` tokens are **not** expanded immediately before or after a `.` (`System.Console.WriteLine(...)` is unaffected by `#define Console ...`), whereas `:` does not block expansion. In addition, X#'s preprocessor does **not** expand `#define` inside `[...]` bracketed strings (unlike VFP9, which does—replace macro-dependent `[...]` strings when porting from FoxPro).
+- **Dots and bracketed strings** depend on the dialect. Ordinarily a dot immediately adjacent to a name protects it from substitution (`System.Console`), while `:` does not. In the tested FoxPro compiler, a define **with a value** expands on either side of a dot. A valueless symbol such as `/define:DEBUG` still leaves `Debug.WriteLine` alone. With bracket strings enabled (`ModernSyntax=false`), FoxPro also expands whole words and chained defines inside source `[...]` strings. Quoted segments stay literal. With `#define KEYNAME abc`, `o.KEYNAME` becomes `o.abc` and `[KEYNAME 'KEYNAME' xKEYNAME]` becomes `[abc 'KEYNAME' xKEYNAME]`. Check `/vo8` for name casing.
 - **Obsolete legacy `.vh`/`.ch` headers**: When an X# runtime or VOSDK assembly is already referenced, `#include` of legacy headers such as `set.vh`, `set.ch`, `errorcodes.vh`, `voguiclasses.vh`, or `class.ch` emits `WRN_ObsoleteInclude` and is skipped automatically (its definitions come from the referenced assembly).
 - **Do not confuse `#define` with `DEFINE`**: `#define` is textual preprocessor substitution; `DEFINE Name := expr [AS Type]` is a language-level compile-time constant on the `Functions` class. In modern Core code, prefer `PUBLIC CONST` inside a class or `LOCAL CONST` inside a routine.
+
+### Conditional expressions by compiler build
+
+The tested X# 3.1.1.0 Release compiler and newer development source differ. For a build that must work on both, use simple project symbols or move value comparisons into ordinary code (for example, `IF __ARRAYBASE__ == 0`).
+
+| Condition | Observed on 3.1.1.0 Release, Core | Development source with the R939 fix |
+|---|---|---|
+| `#if __XSHARP__` | `XS9002` and `XS9003` | Uses the macro value. Undefined macros evaluate to false. |
+| `#if __ARRAYBASE__ == 0` | `XS9002` with either array base | The preprocessor passes built-in values to the expression parser. Verify both array bases on your build. |
+| `#if -5 < 0` and `#if 4U == 4` | Both silently select the false branch | Both select the true branch in the regression expectations. |
+
+When testing conditions, give each branch distinct output. Compilation alone misses a wrong branch. See the [compiler evidence](source-evidence-index.md#compiler-build-and-dialect-checks).
 
 ## Built-in predefined macros
 
@@ -51,10 +63,10 @@ The compiler automatically defines these macros during preprocessing (verified f
 
 | Category | Macros |
 |---|---|
-| Compiler & runtime | `__XSHARP__` (`TRUE`), `__XSHARP3__` (`TRUE` in X# 3.x), `__XSHARP_RT__` (`TRUE` when XSharp runtime referenced), `__VERSION__`, `__DEBUG__` (`TRUE` when `DEBUG` defined) |
+| Compiler & runtime | `__XSHARP__` (`TRUE`), `__XSHARP3__` (`TRUE` in X# 3.x), `__XSHARP_RT__` (`TRUE` when XSharp runtime referenced), `__VERSION__`, `__DEBUG__` (`TRUE` when `DEBUG` is set without `NDEBUG`) |
 | Dialect | `__DIALECT__` (string name), `__DIALECT_CORE__`, `__DIALECT_VO__` (`__VO__`), `__DIALECT_VULCAN__` (`__VULCAN__`), `__DIALECT_HARBOUR__`, `__DIALECT_XBASEPP__` (`__XPP__`), `__DIALECT_FOXPRO__` |
 | Array & source location | `__ARRAYBASE__` (`0` when `AZ=true`, `1` when `AZ=false`), `__FILE__`, `__LINE__`, `__MODULE__`, `__SRCLOC__`, `__ENTITY__`, `__FUNCTION__`, `__SIG__`, `__DATE__`, `__TIME__`, `__UTCTIME__` |
-| Option flags (`TRUE`/`FALSE`) | `__VO1__`..`__VO17__`, `__FOX1__`..`__FOX3__`, `__XPP1__`, `__MEMVAR__`, `__UNDECLARED__` |
+| Option values (test presence separately) | `__VO1__`..`__VO17__`, `__FOX2__`, `__FOX3__`, `__XPP1__`, `__MEMVAR__`, `__UNDECLARED__`. The obsolete `__FOX1__` is still registered but evaluates to false in the checked compiler. |
 
 Standard .NET TFM defines (such as `NET8_0_OR_GREATER`, `NET10_0_OR_GREATER`, `NET472`) are also supplied automatically by the .NET SDK in SDK-style projects.
 
@@ -90,3 +102,4 @@ When a command or macro fails to parse or expands unexpectedly:
 2. Check `<NoStandardDefs>`, `<StandardDefs>`, `<IncludePaths>`, and `#include` statements (or pass `/showincludes` / `/showdefs` via `CommandLineOption`).
 3. Remember `/vo8` changes preprocessor case sensitivity and `#ifdef` semantics in legacy VO projects.
 4. Inspect the expanded `.ppo` before rewriting a legacy command into direct function calls—UDCs can inject codeblocks, save/restore runtime settings (e.g., `SetDeleted()`), or supply omitted parameters.
+5. If preprocessing stalls on a command with an optional list or repeated group, reduce it to the input where the group consumes no tokens. Compare the compiler build with the R938 fix for non-advancing matches. Use a bounded build timeout.

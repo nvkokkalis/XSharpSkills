@@ -10,22 +10,24 @@ X# supports seven compiler dialects: **Core**, **XBaseNet**, **VO**, **Vulcan**,
 
 ## Seven-dialect comparison matrix
 
-Grounded in the X# 3.1 compiler (`Dialect.cs` and `DifferencesBetweenDialects.md`):
+The matrix describes language capabilities in X# 3.1. Check the compiler build before choosing a dialect. Builds compiled with the `PUBLIC` symbol reject VO and Vulcan with `XS9998`. A compiler that lists a dialect in its help may still reject it.
+
+The project controls instance dots and named arguments across all seven dialects. With no explicit settings the tested 3.1.1 compiler used `AllowDot=false` and `NamedArgs=false` throughout. The FoxPro console template sets `AllowDot=true` and `NamedArgs=false`. See [compiler options](compiler-options.md).
 
 | Feature / default rule | `Core` | `XBaseNet` | `VO` | `Vulcan` | `FoxPro` | `XPP` | `Harbour` |
 |---|---|---|---|---|---|---|---|
 | Requires X# runtime (`XSharp.RT`) | No | Yes | Yes | Yes | Yes | Yes | Yes |
 | xBase types (`USUAL`, `ARRAY`, `DATE`, `SYMBOL`, `CODEBLOCK`, `FLOAT`, `CURRENCY`, `BINARY`, `PSZ`) | No | Yes | Yes | Yes | Yes | Yes | Yes |
-| Default `.` allowed for instance members (`AllowDot`) | Yes | No | No | No | Yes | No | No |
+| Instance `.` with `AllowDot=true` | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Single-quoted `'...'` strings (vs `CHAR` literal) | `CHAR` only | `CHAR` only | String | `CHAR` only | String | String | String |
-| `&&` as single-line comment (vs logical AND) | `&&` = AND | `&&` = AND | Comment | `&&` = AND | Comment | Comment | Comment |
+| `&&` with `ModernSyntax=false` | `&&` = AND | `&&` = AND | Comment | `&&` = AND | Comment | Comment | Comment |
 | 4-letter keyword abbreviations | No | No | Yes | No | Yes | No* | Yes |
 | Memory variables (`MEMVAR`/`PUBLIC`/`PRIVATE`, requires `/memvar`) | No | No | Yes | No | Yes | Yes | Yes |
 | Late binding on `[LateBinding]` types | No | Yes | Opt (`/lb`) | Opt (`/lb`) | Yes | Yes | Opt (`/lb`) |
 | `VOSTRUCT` / `UNION` | No | No | Yes | Yes | No | No | No |
 | Dedicated class syntax & dialect features | — | — | `ACCESS`/`ASSIGN`, `CLIPPER` | VO-like | `DEFINE CLASS`, `LPARAMETERS`, top-level stmts, `TEXT..ENDTEXT`, `/fox3` | `CLASS..FROM..ENDCLASS`, `INLINE METHOD` | Harbour functions/headers |
 
-\* `Dialect.cs` disables 4-letter abbreviations for `XPP` in X# 3.1; verify against the target project's compiler version if maintaining older XPP code. In Core, `AllowDot`, `NamedArgs`, and `AZ` can still be set explicitly in `.xsproj`.
+\* The X# 3.1 lexer disables four-letter keyword abbreviations for `XPP`. Header command matching has [separate abbreviation rules](preprocessor-and-commands.md#reading-command-and-translate-udc-rules).
 
 ## Working with dialects safely
 

@@ -6,12 +6,14 @@ X# compilation behavior is controlled by `.xsproj` MSBuild properties, CLI switc
 
 Boolean MSBuild properties accept `true`/`false` in `.xsproj` or via `-p:Prop=true` on `dotnet build`.
 
+In the X# 3.1.1 build task, an unset `AllowDot`, `NamedArgs`, `AZ` or `ModernSyntax` produces the corresponding minus switch. Selecting Core alone leaves all four off. The [modern project profile](modern-dotnet-patterns.md) explicitly enables them. Check imports, templates and the generated `.rsp` before assuming a value.
+
 | MSBuild property | `xsc` switch | Effect |
 |---|---|---|
 | `Dialect` | `/dialect:<name>` | Selects language dialect: `Core`, `XBaseNet`, `VO`, `FoxPro`, `XPP`, `Harbour`, or `Vulcan`. |
 | `AZ` | `/az+`, `/az-` | Zero-based (`true`) vs one-based (`false`) array subscripting. Recommended `true` for modern Core projects. |
-| `AllowDot` | `/allowdot+`, `/allowdot-` | Allows `.` as well as `:` for instance member access. (Core dialect allows `.` by default; `:` always works.) |
-| `NamedArgs` | `/namedarguments+`, `/namedarguments-` | Enables named arguments (`param := value`). Default `true` in Core, `false` in legacy dialects. |
+| `AllowDot` | `/allowdot+`, `/allowdot-` | Enables `.` for instance members alongside `:`. Also changes how an unpaired colon in interpolation is parsed. |
+| `NamedArgs` | `/namedarguments+`, `/namedarguments-` | Enables named arguments. With it off, `F(x := 1)` can [assign to a local](expressions-and-calls.md#parameters-arguments-and-local-functions) and pass the result positionally. |
 | `ModernSyntax` | `/modernsyntax+`, `/modernsyntax-` | Disables 4 legacy forms: `&&` line comments, `*` whole-line comments, `[...]` bracketed strings, and parenthesized comma expression lists `(a(), b(), c())`. Recommended `true` for new projects. |
 | `EnforceOverride` | `/enforceoverride+`, `/enforceoverride-` | Requires `VIRTUAL` on overridable base members and `OVERRIDE` on derived overrides. Recommended `true` for new projects. |
 | `EnforceSelf` | `/enforceself+`, `/enforceself-` | Requires `SELF:` (or `SUPER:`) prefix when accessing instance members inside a class. |
@@ -19,7 +21,7 @@ Boolean MSBuild properties accept `true`/`false` in `.xsproj` or via `-p:Prop=tr
 | `Nullable` | `/nullable:<mode>` | Enables C#-style nullable reference type analysis (`enable`, `disable`, `warnings`, `annotations`). |
 | `AllowOldStyleAssignments` | `/allowoldstyleassignments+`, `-` | Allows single `=` for assignment (otherwise `:=` is required). Keep `false` in modern code. |
 | `OVF` / `CheckForOverflowUnderflow` | `/ovf+`, `/checked+` | Throws `OverflowException` on integer arithmetic overflow (equivalent to `BEGIN CHECKED`). |
-| `Unsafe` / `AllowUnsafeBlocks` | `/unsafe+`, `/unsafe-` | Permits `UNSAFE` modifiers, `BEGIN UNSAFE`, `BEGIN FIXED`, pointers, and `STACKALLOC`. |
+| `Unsafe` | `/unsafe+`, `/unsafe-` | Enables unsafe code. The X# targets pass `$(Unsafe)` to the task parameter `AllowUnsafeBlocks`. Set `<Unsafe>true</Unsafe>` in the project. |
 | `InitLocals` | `/initlocals+`, `/initlocals-` | Automatically zero-/default-initializes uninitialized local variables. |
 | `NS` + `RootNamespace` | `/ns:<Namespace>` | Prefixes types that have no explicit namespace with `RootNamespace`. |
 | `INS` | `/ins+`, `/ins-` | Implicit namespace lookup for referenced assemblies carrying `[ImplicitNamespace]` (e.g., VOSDK). |
@@ -56,7 +58,7 @@ Use these only when maintaining or porting legacy codebases; do not enable them 
 | `VO4` | `/vo4` | Allows implicit signed/unsigned integer conversions. |
 | `VO5` | `/vo5` | Treats zero-parameter methods without calling convention as `CLIPPER`. |
 | `VO6` | `/vo6` | Implicitly converts typed function pointers to `PTR`. |
-| `VO7` | `/vo7` | Allows VO-compatible implicit casts/conversions and `@` for `REF`. |
+| `VO7` | `/vo7` | Enables VO-compatible conversions and `@` for `REF` in supported runtime dialects. Core rejects `/vo7+` with `XS9019`. |
 | `VO8` | `/vo8` | Case-insensitive preprocessor and VO-compatible `#ifdef` evaluation. |
 | `VO9` | `/vo9` | Tolerates missing or mismatched `RETURN` statements. |
 | `VO10` | `/vo10` | Allows mixed result types in `IIF()` expressions. |
@@ -67,7 +69,9 @@ Use these only when maintaining or porting legacy codebases; do not enable them 
 | `VO15` | `/vo15` | Treats omitted types on locals/fields/parameters as `USUAL`. |
 | `VO16` | `/vo16` | Auto-generates `CLIPPER` constructors when inheriting a class with one. |
 | `VO17` | `/vo17` | Full VO-compatible `BEGIN SEQUENCE ... END SEQUENCE` (`_SequenceError`/`_SequenceRecover`). |
-| `FOX1` / `FOX2` / `FOX3` | `/fox1`, `/fox2`, `/fox3` | FoxPro: default `Custom` base class (`FOX1`), parenthesized arrays & array fill (`FOX2`), FoxPro-compatible dot syntax & cursor field resolution (`FOX3`, added in X# 3.1). |
+| `FOX1` | `/fox1` | Obsolete in the checked 3.1.1 compiler. Both settings require an explicit base for `DEFINE CLASS` (`XS9231`). |
+| `FOX2` | `/fox2` | Enables FoxPro array syntax and fill semantics. Even `LOCAL a[3] AS STRING` can declare a FoxPro array. Use `LOCAL DIM` for a CLR array. |
+| `FOX3` | `/fox3` | Enables [FoxPro cursor and member resolution](foxpro-vfp.md#resolving-names-and-casts), including `.:` for static access. |
 | `XPP1` | `/xpp1` | Xbase++: classes without a base class inherit from XPP `Abstract`. |
 
 ## Source-level `#pragma` directives

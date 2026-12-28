@@ -6,10 +6,10 @@ Use the target application's `.xsproj`, [official X# documentation](https://www.
 |---|---|
 | Core grammar & syntax rules | `src/Compiler/src/Compiler/XSharpCodeAnalysis/Parser/XSharp.g4`, `XSharpLexer.g4`, `XSharpLexerCode.cs` |
 | Roslyn syntax lowering (records, primary ctors, ranges, patterns, async) | `src/Compiler/src/Compiler/XSharpCodeAnalysis/Parser/XSharpTreeTransformationCore.cs` |
-| Dialects & default flags (`Core`, `XBaseNet`, `VO`, `FoxPro`, `XPP`, `Harbour`, `Vulcan`) | `src/Compiler/src/Compiler/XSharpCodeAnalysis/CommandLine/Dialect.cs`, `XSharpParseOptions.cs`, `XSharpCommandLineParser.cs` |
-| MSBuild properties, SDK targets & global usings | `src/Compiler/src/Compiler/XSharpBuildTask/Xsc.cs`, `XSharp.Core.targets`, `XSharp.CurrentVersion.targets`, `XSharp.GenerateGlobalUsings.targets` |
-| Preprocessor & built-in macros | `src/Compiler/src/Compiler/XSharpCodeAnalysis/Preprocessor/XSharpPreprocessor.cs` |
-| Compiler regression & feature tests | `src/CompilerTests/Applications/` (`C*`, `D*`, `R*`), settings in `src/CompilerTests/xSharp Tests30.viproj`, and `src/Compiler/src/Compiler/XSTestCodeAnalysis/Tests` |
+| Dialects & default flags (`Core`, `XBaseNet`, `VO`, `FoxPro`, `XPP`, `Harbour`, `Vulcan`) | `src/Compiler/src/Compiler/XSharpCodeAnalysis/CommandLine/Dialect.cs`, `XSharpSpecificCompilationOptions.cs`, `XSharpParseOptions.cs`, `XSharpCommandLineParser.cs` |
+| MSBuild properties, SDK targets & global usings | `src/Compiler/src/Compiler/XSharpBuildTask/Xsc.cs`, `XSharpCommandLineBuilder.cs`, `XSharp.Core.targets`, `XSharp.CurrentVersion.targets`, `XSharp.GenerateGlobalUsings.targets` |
+| Preprocessor & built-in macros | `src/Compiler/src/Compiler/XSharpCodeAnalysis/Preprocessor/XSharpPreprocessor.cs`, `XSharpPPExpressionEvaluator.cs` and `XSharpPPRule.cs` |
+| Compiler regression & feature tests | `src/CompilerTests/Applications/` (`C*`, `D*`, `F*`, `H*`, `R*`), settings in `src/CompilerTests/xSharp Tests30.viproj`, and `src/Compiler/src/Compiler/XSTestCodeAnalysis/Tests` |
 | Modern SDK project templates | `src/Templates/working/content/p_*` (e.g., `p_consoleapplication`, `p_classlibrarycore`, `p_webmap`, `p_webroute`, `p_xunitclasslibrary`, `p_wpfapplication`, `p_windowsformsapplication`, `p_xppconsole`, `p_harbourconsole`) |
 | Language samples | `src/Samples/*/*.xsproj` and `.prg` files |
 | Common runtime behavior | `src/Runtime/XSharp.RT/Functions` and `src/Runtime/XSharp.RT.Tests` |
@@ -29,5 +29,24 @@ Find each application by ID under `src/CompilerTests/Applications/` and inspect 
 | How are expressions and arguments lowered? | `C017` covers `UPTO` and `C126` covers typed `BEGIN USING` in Core. `C948` tests negated pattern capture and `C992` tests caller location in VO. Recheck those forms under Core. For `OUT VAR _`, see `src/Runtime/XSharp.Rdd.Tests/TestDBF.prg`. |
 | Does `x?[i]` preserve its indices? | Compare `ExitBindArrayAccess` with `D007` (Core, CLR4, `ZeroArrays=0`, `ModernSyntax=0`). Its CLR array examples start at 1 and string/list indexers at 0. With `AZ=true`, test the first array element at 0. |
 | Is a feature specific to FoxPro or a compiler build? | `R936` and `C970` exercise `.:` under `/fox3`. Compare `ExitFoxCastExpression` in `XSharpTreeTransformationFox.cs` with `src/Runtime/XSharp.VFP.Tests/CastTests.prg`. Check with standard headers disabled to distinguish native parsing from command translations. |
+
+## Compiler build and dialect checks
+
+Record the executable path, `xsc -version`, runtime file versions and, for development sources, the revision. The same version string can cover different fixes. The checks below compare a 3.1.1.0 Release installation with the compiler sources and fixtures at `b2676fbe6e`. Recheck the target build before assigning a release cutoff.
+
+| Question | Evidence and checks |
+|---|---|
+| Which settings actually apply? | Compare `XSharpSpecificCompilationOptions`, `Xsc.cs` and `AppendPlusOrMinusSwitchAlways` with the generated `.rsp`. Check the targets' mapping from `Unsafe` to `AllowUnsafeBlocks`. See `TryParseDialect` and the `PUBLIC` build symbol for VO and Vulcan. |
+| Is an argument an assignment? | Compare `namedArgument` in the grammar with the [Core example](expressions-and-calls.md#parameters-arguments-and-local-functions). Run with `NamedArgs` omitted, false and true. Check the return value and both locals. |
+| Which preprocessor fixes are present? | Core `R938` covers empty list and repeat matches. `R939` covers direct built-ins, undefined macros, unary minus and unsigned constants. See revision `36f2ea045d`. Probe `__ARRAYBASE__` separately under both `AZ` settings. FoxPro `F020` covers dot adjacency and bracket strings with `ModernSyntax=0` and `VO8=0`. |
+| Does the compiler report invalid source? | Core `D008` expects `XS0257` for misplaced ellipses. `H002` checks interpolation errors without preprocessing (revision `84e4e40e11`). Keep `/nostddefs+` and avoid directives or symbols that trigger preprocessing. |
+| Do local types and native widths survive conversion? | `R937` uses VO with `MemVar=1` and the FoxPro runtime. Check typed array identity, nulls and generic parameters after evaluation. `F017` uses **Core, x86** for native integer round trips. |
+| How do FoxPro classes and calls bind? | Compare `XSharpParseErrorAnalysis.ExitFoxclass` with `C929` under both `/fox1` settings. `F026` and `F027` cover initial and inherited values. `F018` and `F019` cover copy-back and `PARAMETERS()`. |
+| Which member wins? | See `Binder_Expressions.cs` and `Binder_Invocation.cs`. `F021` and `F022` cover memory-variable declarations and `VAR` versus `LOCAL`. `F012`, `F024` and `F028` distinguish FoxPro arrays, bracket calls and member indexing. |
+| Where does control resume? | See `XSharpTreeTransformationFox.cs`. `F010` and `F023` cover catch scope and filters. Check `XSharp.VFP/Classes/Exception.prg` and `XSharp.VFP.Tests/ExceptionTests.prg` for the wrapper. `F011` and `F025` cover `FINALLY`, nested loops and `XS9221`. |
+
+The cited FoxPro fixtures (`F010`–`F012`, `F018`–`F028`) target CLR4 with `FOX2=1`, `FOX3=0`, `AllowDotOption=1`, `ZeroArrays=0`, `LateBound=1`, `MemVar=1` and `ModernSyntax=0`. Check source pragmas too. `F021`, `F022` and `F023` enable `fox3` in source, and `F024` enables it for part of the test.
+
+For the .NET 8 cross-checks, the FoxPro examples used 3.1.1.0 assemblies from `src/CompilerTests/RuntimeNet8` with matching compiler switches. `F028` used `net8.0-windows` and WinForms. Treat these runs separately from the original CLR4 harness and from VFP9 comparisons.
 
 Repository paths and project settings evolve across releases. Keep skill guides self-contained and re-search by symbol if a cited path moves.

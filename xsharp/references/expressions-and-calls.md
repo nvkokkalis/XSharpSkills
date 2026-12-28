@@ -117,20 +117,35 @@ X# 3.1 requires at least one endpoint for `..`, so `nums[..]` fails. With `AZ=fa
 
 Declare required parameters as `name AS Type` and optional parameters as `name := defaultExpr AS Type`. In **Core** dialect, optional parameters must appear after all required parameters (`error XS1737`, matching C#), and skipping a middle argument positionally (`Foo(1, , 3)`) fails with `error XS0839`—use **named arguments** (`Foo(a := 1, c := 3)`) instead. (Non-trailing defaults and positional `, ,` skipping are non-Core/xBase runtime features.)
 
-When `NamedArgs=true` (default in Core), pass arguments by name using `:=`: `Connect(host := "localhost", timeout := 30)`.
-- **Named-argument vs local-assignment collision**: If a local variable has the same name as a parameter (e.g., `LOCAL host`), `Connect(host := "x")` assumes named-argument syntax and emits `warning XS9054`; wrap `Connect((host := "x"))` if you intentionally want an inline assignment expression.
-- **Named `REF`/`OUT` arguments**: `Swap(a := REF sx, b := REF sy)` and `MakeOut(result := OUT outVal)` work, but **named `OUT VAR`** (`TryParse(result := OUT VAR n)`) is rejected (`XS9002`/`XS9065`)—pass `OUT VAR n` positionally or declare `LOCAL n` beforehand.
+Check `NamedArgs` before using `:=` inside calls. The following Core example compiles with either setting (X# 3.1.1, .NET 8).
+
+```xsharp
+FUNCTION Encode(a AS INT, b AS INT) AS INT
+    RETURN 10 * a + b
+
+FUNCTION Start() AS VOID
+    LOCAL a := 0 AS INT
+    LOCAL b := 0 AS INT
+    VAR n := Encode(b := 2, a := 1)
+    Console.WriteLine(i"{n}/{a}/{b}")
+    RETURN
+```
+
+- With `NamedArgs=true`, the result is `12/0/0`. The compiler matches parameters by name.
+- With `NamedArgs=false` or the switch omitted from a bare Core project, the result is `21/1/2`. Both assignments run and the call receives positional values `2, 1`. Without assignable names this can fail to compile.
+- With `NamedArgs=true`, the collision with locals produces `XS9054`. For an intentional assignment, write it separately or force an expression with an extra pair of parentheses, as in `Connect((host := "x"))`.
+- With `NamedArgs=true`, `Swap(a := REF sx, b := REF sy)` and `MakeOut(result := OUT outVal)` work, but **named `OUT VAR`** (`TryParse(result := OUT VAR n)`) is rejected (`XS9002`/`XS9065`)—pass `OUT VAR n` positionally or declare `LOCAL n` beforehand.
 
 | Parameter declaration | Call-site syntax | Behavior |
 |---|---|---|
 | `x AS INT` | `x` | Passed by value. |
-| `x REF INT` | `REF x` (or `@x`) | Caller passes an initialized variable by reference. |
+| `x REF INT` | `REF x` | Caller passes an initialized variable by reference. |
 | `x OUT INT` | `OUT x`, `OUT VAR x`, `OUT x AS INT` | Receives an assigned value. Discard it with `OUT NULL`, `OUT VAR _`, or `OUT _ AS INT`. |
 | `x IN INT` | `x` *(do not write `IN x` at call site — `XS9002`)* | Read-only by-reference parameter (useful for passing larger `STRUCTURE` values without copying). |
 | `values PARAMS INT[]` | `1, 2, 3` or an `INT[]` | Variable number of arguments. |
 
 - Use `Int32.TryParse(input, OUT VAR _)` when only the success flag matters. Bare `OUT _` looks up a variable named `_` and fails with `XS0103` if none exists.
-- Write `REF x` explicitly in modern Core. Omitting `REF` on an assignable variable emits `warning XS9071` and auto-adds `REF`, still mutating the caller's variable. Passing `NULL` to a `REF` parameter fails in Core (`XS1503` / `XS1510`). In Core, `@x` can take an address (in unsafe contexts) or pass by ref with `/vo7`.
+- Write `REF x` explicitly in modern Core. Omitting `REF` on an assignable variable emits `warning XS9071` and auto-adds `REF`, still mutating the caller's variable. Passing `NULL` to a `REF` parameter fails in Core (`XS1503` / `XS1510`). Core rejects `/vo7+` (`XS9019`). Keep unsafe address-taking separate from the `@x` convention used for by-reference arguments in legacy dialects.
 
 ### Local functions
 

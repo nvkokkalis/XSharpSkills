@@ -19,6 +19,7 @@ END CLASS
 ```
 
 - Use `PTR` (`System.IntPtr`) or `NINT` / `NUINT` for native handles and pointer-sized integers (avoid `INT`/`DWORD` for pointer handles on 64-bit platforms).
+- Test `INT64` / `UINT64` conversions to and from `IntPtr` / `UIntPtr` in an actual 32-bit process (`IntPtr.Size == 4`) if you ship x86. Older compiler builds could omit the width conversion. Check round trips with small signed and unsigned values before investigating native calls. A 64-bit run cannot expose this size mismatch.
 - Use `[StructLayout(LayoutKind.Sequential, CharSet := CharSet.Unicode)];` on `STRUCTURE` definitions for native marshaling.
 - Windows DLLs (`kernel32.dll`, `user32.dll`) are Windows-only; guard platform-specific calls (`OperatingSystem.IsWindows()`).
 

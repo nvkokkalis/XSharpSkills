@@ -19,6 +19,7 @@ Use this skill for X# application code, modern .NET workflows, legacy modernizat
 
 - **Line-oriented blocks & `;` continuation**: Blocks end with `END CLASS`, `END METHOD`, `ENDIF`, `NEXT`, `END SWITCH`, etc. (not `{ }`). Put a trailing **`;`** to continue a line—**mandatory on standalone `[Attribute];` lines**, multiline fluent chains, and LINQ queries.
 - **Assignment & equality**: Assign with `:=`, compare with `==` / `!=`. Avoid single `=` for assignment (and in non-Core dialects, `=` on strings does `SetExact()` prefix matching).
+- **Call arguments** depend on `NamedArgs`, even in Core. With it off, `F(x := 1)` can assign to `x` and pass the result positionally. Check the effective switch before changing a call.
 - **Member access & construction**: Instance members always accept `:` (`obj:Method()`, `SELF:Prop`); `.` works on static members/namespaces and on instance members when `AllowDot=true`. Construct with `TypeName{args}` (no `new` keyword).
 - Ordinary types and members default to **`PUBLIC`**. For derived access, `PRIVATE PROTECTED` requires both protected and internal access, while `PROTECTED INTERNAL` allows either. Use `LOCAL CLASS` for a file-local helper.
 - Identifiers are case-insensitive unless `/cs+` (avoid locals like `host`/`file` shadowing `Host`/`File`). Escape keywords and xBase type tokens (`date`, `next`, `end`, `array`) with **`@@`**.
@@ -39,7 +40,7 @@ Use this skill for X# application code, modern .NET workflows, legacy modernizat
 - [modern-dotnet-patterns.md](references/modern-dotnet-patterns.md) — Pure-X# greenfield `.xsproj` profile, ASP.NET Core, Hosted Services/DI/Logging/`HttpClient`, EF Core, `System.Text.Json`, xUnit/`NSubstitute`/`WebApplicationFactory`, WinForms/WPF on `net8.0-windows`, and C# ↔ X# `ProjectReference` interop.
 - [modernizing-legacy-code.md](references/modernizing-legacy-code.md) — 3-stage playbook for upgrading legacy `.xsproj`/VO/VFP/Vulcan code to SDK-style `.NET 8+` (including `AZ` audit and safe before→after refactorings).
 - [projects-and-builds.md](references/projects-and-builds.md) — SDK-style `.xsproj` layouts, template discovery (`dotnet new list xs`), `dotnet` CLI / CI / Docker / `dotnet pack`, `Directory.Build.props`, all 12 X# `.editorconfig` properties, and Roslyn analyzers.
-- [compiler-options.md](references/compiler-options.md) — Complete MSBuild property and `xsc` switch reference (modern, diagnostics, and VO/FoxPro/XPP compatibility) plus `#pragma` directives.
+- [compiler-options.md](references/compiler-options.md) — MSBuild properties, effective `xsc` switches and defaults (modern, diagnostics, and VO/FoxPro/XPP compatibility) plus `#pragma` directives.
 - [preprocessor-and-commands.md](references/preprocessor-and-commands.md) — Preprocessor directives, built-in macros (`__XSHARP3__`, `__DIALECT_*__`, `__ARRAYBASE__`), UDC commands, and `/ppo` expansion.
 - [deployment-and-debugging.md](references/deployment-and-debugging.md) — Common `XSxxxx` compiler diagnostics & fixes, compiler-generated classes/`INIT` hooks, `.NET` runtime / `ThreadLocal` `RuntimeState` behavior, `.rsp`/`.ppo` triage, and `dotnet publish` / cross-platform / AOT cautions.
 - [performance-and-optimization.md](references/performance-and-optimization.md) — X# & .NET optimization levers: eliminating `/lb`, `USUAL`, `CLIPPER`, `/vo3`, `/fox2` hot-path costs, `Span<T>`/`ArrayPool<T>`/`IN` structs, RDD indexing (no Rushmore yet), and profiling.
@@ -50,7 +51,7 @@ Use this skill for X# application code, modern .NET workflows, legacy modernizat
 - [data-access.md](references/data-access.md) — Modern ADO.NET/Dapper/EF Core, DBF/RDD drivers (`CodePagesEncodingProvider` on .NET 8+), workarea events (`CoreDb.Notify`/`IDbNotify`), `XSharp.Data`, `XSharp.SQLRdd`, and VOSDK `DBServer`.
 - [interop-and-unsafe.md](references/interop-and-unsafe.md) — Modern `[DllImport]` / `EXTERN`, `BEGIN UNSAFE`/`FIXED`, Windows COM automation (`DYNAMIC`), `PTR`/`NINT`, and legacy VO `_DLL` / `PSZ` / FoxPro `DECLARE`.
 - [vo.md](references/vo.md) — Visual Objects types (`USUAL`, `ARRAY`, `CODEBLOCK`), `CLIPPER`/`Send`/`ErrorBlock`, locale, DBF work areas, and VOSDK/porting patterns.
-- [foxpro-vfp.md](references/foxpro-vfp.md) — Visual FoxPro `DEFINE CLASS`, `/fox3`, cursors/SQL (`CREATE CURSOR`/`SELECT`/`SCAN`), `TRY/CATCH`, `DataSession`, `XSharp.VFP`, and `XSharp.VFP.UI`.
+- [foxpro-vfp.md](references/foxpro-vfp.md) — Visual FoxPro `DEFINE CLASS`, `/fox2` arrays, `/fox3` name resolution, cursors/SQL (`CREATE CURSOR`/`SELECT`/`SCAN`), `CATCH TO` and `EXIT`, `DataSession`, `XSharp.VFP`, and `XSharp.VFP.UI`.
 - [xpp-and-harbour.md](references/xpp-and-harbour.md) — Xbase++ (`CLASS ... FROM ... ENDCLASS`, `EXPORTED:`, `INLINE METHOD`, `::`, `SYNC`, `Main()`, `XSharp.XPP`) and Harbour (`XSharp.Harbour`) syntax and runtime notes.
 
 ### Evidence and skill maintenance
