@@ -52,7 +52,7 @@ Key SDK variations:
 | Unit tests (.NET 8+) | `Microsoft.NET.Sdk`, `<OutputType>Library</OutputType>`, `<GenerateProgramFile>false</GenerateProgramFile>`, `Microsoft.NET.Test.Sdk` + xUnit/NUnit/MSTest + a stub `FUNCTION Start() AS VOID` (see [modern-dotnet-patterns.md](modern-dotnet-patterns.md#unit-testing-in-x-dotnet-test)) |
 | Multi-targeting | `<TargetFrameworks>net472;net8.0</TargetFrameworks>` (use conditional `<PropertyGroup Condition="'$(TargetFramework)' == 'net8.0'">` when needed) |
 
-The example sets the modern language switches explicitly. Check the generated `.rsp` for `/az`, `/allowdot`, `/namedarguments` and `/modernsyntax` when adapting a template. See [compiler-options.md](compiler-options.md) for the corresponding project properties and dialect switches.
+The example sets the modern language switches explicitly. Check the generated `.rsp` for `/az`, `/allowdot`, `/namedarguments` and `/modernsyntax` when adapting a template. Compare [template defaults](compiler-options.md#dialect-and-template-matrix) with the [Core, XBaseNet, VO and FoxPro projects](compiler-option-profiles.md) and check [overflow switch order](compiler-options.md#overflow-and-switch-order) before changing arithmetic checks.
 
 For recommended greenfield modern `.xsproj` recipes and ASP.NET Core / xUnit / C# interop examples, see [modern-dotnet-patterns.md](modern-dotnet-patterns.md).
 

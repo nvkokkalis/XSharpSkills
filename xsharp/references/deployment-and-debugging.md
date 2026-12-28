@@ -2,6 +2,8 @@
 
 ## Common X# compiler diagnostics and fixes
 
+For conflicting switches, unsupported dialects and invalid pragmas, start with [option diagnostics](compiler-options.md#option-diagnostics).
+
 Use this triage table first when an agent-authored build fails or behaves unexpectedly:
 
 | Symptom / diagnostic | Most likely cause in X# | Fix |
@@ -53,7 +55,7 @@ When reading stack traces, inspecting IL (e.g., ILSpy), using reflection, or cal
 
 1. **Classify the failure**: lexing/parsing (`XS9xxx`), binding/type checking (`XS0xxx`), MSBuild/restore configuration, missing assembly/NuGet package, runtime exception, xBase runtime state (`SetExact`, `SetDateFormat`, work area), or native interop.
 2. **Read the first diagnostic and inspect the effective build arguments**:
-   - Check `<OutputName>.rsp` in `obj/<Config>/<Tfm>/` (or `%TEMP%\LastXSharpResponseFile.Rsp`) to see the exact switches passed to `xsc`.
+   - [Check the effective switches](compiler-options.md#inspect-the-effective-build) in the project response file or diagnostic build log. A shared response file can be stale.
    - For preprocessor/UDC problems, build with `dotnet build -p:PPO=true` and read the generated `.ppo` file.
    - To rule out stale shared compiler server state during parallel/mixed-casing builds, test with `dotnet build -p:UseSharedCompilation=false`.
 3. **Isolate**: Reduce tricky compiler or runtime issues to a minimal `.xsproj` preserving `<Dialect>`, `<TargetFramework>`, and active options, then run `dotnet build` / `dotnet test` and capture the exact command and output.

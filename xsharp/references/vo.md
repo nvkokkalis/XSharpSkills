@@ -13,7 +13,7 @@ Select `<Dialect>VO</Dialect>` in an SDK-style `.xsproj` and reference the `XSha
 | `XSharp.VOSDK` / `XSharp.VOSDKTyped` | Ported VO application classes (GUI, SQL, RDD, system classes). Note `XSharp.VOSDK` targets `net47` only; see [common-runtime.md](common-runtime.md). |
 | `XSharp.RDD` (in `XSharp.RT`) | DBF tables, work areas, and record drivers (`DBFNTX`, `DBFCDX`, `DBFVFP`). |
 
-Inspect `VO15` when maintaining declarations with omitted types. Check `VO11` through `VO14` for arithmetic conversions, division, string comparisons, and floating-point literal behavior. `VO16` affects default Clipper constructors and `VO17` affects `BEGIN SEQUENCE`. Keep the application's active settings when reproducing legacy behavior. See [compiler-options.md](compiler-options.md) for shared and VO-specific settings.
+Inspect `VO15` when maintaining declarations with omitted types. Check `VO11` through `VO14` for arithmetic conversions, division, string comparisons, and floating-point literal behavior. `VO16` affects default Clipper constructors and `VO17` affects `BEGIN SEQUENCE`. Keep the application's active settings when reproducing legacy behavior. Compare the [VO switch table](compiler-options.md#vo-switches), [paired examples](compiler-option-examples.md#vo-declarations-and-dispatch) and [migration project](compiler-option-profiles.md#vo-migration).
 
 ## USUAL and runtime types
 

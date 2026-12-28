@@ -41,7 +41,7 @@ Old project files carry `ToolsVersion="4.0"`, explicit `<Compile Include="..."/>
   ```
 - **Choosing a target dialect**:
   - Keep `VO` / `FoxPro` / `XPP` / `Harbour` while porting existing code.
-  - Consider **`XBaseNet`** (X# 3.1+) for modernized libraries that still need `USUAL`, `DATE`, `ARRAY`, or RDDs but want modern lexical rules (no `MEMVAR`, no `&&` comments, `'a'` as `CHAR`).
+  - Consider **`XBaseNet`** (X# 3.1+) for modernized libraries that still need `USUAL`, `DATE`, `ARRAY`, or RDDs but want modern lexical rules (`&&` as AND, `'a'` as `CHAR`). Check [memory-variable settings](compiler-options.md#runtime-and-dialect-compatibility) separately.
   - Extract pure business logic, APIs, and new services into **`Core`** projects (`AZ=true`, `Nullable=enable`, zero X# runtime dependency).
 
 ## Stage 2 — Incremental compiler hardening

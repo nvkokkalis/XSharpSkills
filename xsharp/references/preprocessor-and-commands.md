@@ -9,7 +9,7 @@ X# includes a compile-time preprocessor supporting C-style directives, `#nullabl
 | `#define NAME [value]` / `#define F(x) expr` / `#undef NAME` | Defines or removes a preprocessor constant or function-like macro. |
 | `#ifdef SYM` / `#ifndef SYM` / `#if expr` / `#else` / `#endif` | Conditional compilation blocks (**no `#elif` / `#elseif`**). |
 | `#include "file.xh"` | Inserts header file contents (searches project dir, `IncludePaths` / `/i`, and `INCLUDE` env var). |
-| `#pragma options(...)` / `#pragma warnings(...)` / `#pragma warning ...` | File-scoped compiler option and warning controls (see [compiler-options.md](compiler-options.md)). |
+| `#pragma options(...)` / `#pragma warnings(...)` / `#pragma warning ...` | See [supported overrides and reset rules](compiler-options.md#source-overrides). |
 | `#nullable enable` / `disable` / `restore` | Controls nullable reference type annotations and warnings per file/region. |
 | `#region label` / `#endregion` | Collapsible editor code regions. |
 | `#warning msg` / `#error msg` / `#stdout msg` | Emits a compile-time warning, error, or stdout diagnostic message. |
@@ -28,7 +28,7 @@ X# includes a compile-time preprocessor supporting C-style directives, `#nullabl
 #if MODE == 2 .AND. !RELEASE
     #pragma warning disable 168  // C#-style list or #pragma warnings(168, disable)
     LOCAL unused AS INT
-    #pragma warnings(pop)        // also #pragma options(pop)
+    #pragma warnings(pop)        // restore all warning overrides
 #else
     #if MODE == 1                // nest #if inside #else (no #elif!)
         // ...
@@ -100,6 +100,6 @@ When a command or macro fails to parse or expands unexpectedly:
 
 1. Build with `<PPO>true</PPO>` (or `dotnet build -p:PPO=true`) to generate a `.ppo` file containing the exact preprocessed X# code seen by the parser.
 2. Check `<NoStandardDefs>`, `<StandardDefs>`, `<IncludePaths>`, and `#include` statements (or pass `/showincludes` / `/showdefs` via `CommandLineOption`).
-3. Remember `/vo8` changes preprocessor case sensitivity and `#ifdef` semantics in legacy VO projects.
+3. Compare [VO8 name matching and zero-valued definitions](compiler-option-examples.md#vo8-and-conditional-compilation) before changing `#ifdef` tests.
 4. Inspect the expanded `.ppo` before rewriting a legacy command into direct function calls—UDCs can inject codeblocks, save/restore runtime settings (e.g., `SetDeleted()`), or supply omitted parameters.
 5. If preprocessing stalls on a command with an optional list or repeated group, reduce it to the input where the group consumes no tokens. Compare the compiler build with the R938 fix for non-advancing matches. Use a bounded build timeout.

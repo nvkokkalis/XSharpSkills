@@ -12,7 +12,7 @@ X# supports seven compiler dialects: **Core**, **XBaseNet**, **VO**, **Vulcan**,
 
 The matrix describes language capabilities in X# 3.1. Check the compiler build before choosing a dialect. Builds compiled with the `PUBLIC` symbol reject VO and Vulcan with `XS9998`. A compiler that lists a dialect in its help may still reject it.
 
-The project controls instance dots and named arguments across all seven dialects. With no explicit settings the tested 3.1.1 compiler used `AllowDot=false` and `NamedArgs=false` throughout. The FoxPro console template sets `AllowDot=true` and `NamedArgs=false`. See [compiler options](compiler-options.md).
+The project controls instance dots and named arguments across all seven dialects. With no explicit settings the tested 3.1.1 compiler used `AllowDot=false` and `NamedArgs=false` throughout. The FoxPro console template sets `AllowDot=true` and `NamedArgs=false`. See [SDK and template defaults](compiler-options.md#dialect-and-template-matrix).
 
 | Feature / default rule | `Core` | `XBaseNet` | `VO` | `Vulcan` | `FoxPro` | `XPP` | `Harbour` |
 |---|---|---|---|---|---|---|---|
@@ -22,7 +22,7 @@ The project controls instance dots and named arguments across all seven dialects
 | Single-quoted `'...'` strings (vs `CHAR` literal) | `CHAR` only | `CHAR` only | String | `CHAR` only | String | String | String |
 | `&&` with `ModernSyntax=false` | `&&` = AND | `&&` = AND | Comment | `&&` = AND | Comment | Comment | Comment |
 | 4-letter keyword abbreviations | No | No | Yes | No | Yes | No* | Yes |
-| Memory variables (`MEMVAR`/`PUBLIC`/`PRIVATE`, requires `/memvar`) | No | No | Yes | No | Yes | Yes | Yes |
+| Cross-routine `PRIVATE` and `MEMVAR` with `/memvar+` | No | Yes | Yes | Direct compiler only in the tested setup | Yes | Yes | Yes |
 | Late binding on `[LateBinding]` types | No | Yes | Opt (`/lb`) | Opt (`/lb`) | Yes | Yes | Opt (`/lb`) |
 | `VOSTRUCT` / `UNION` | No | No | Yes | Yes | No | No | No |
 | Dedicated class syntax & dialect features | — | — | `ACCESS`/`ASSIGN`, `CLIPPER` | VO-like | `DEFINE CLASS`, `LPARAMETERS`, top-level stmts, `TEXT..ENDTEXT`, `/fox3` | `CLASS..FROM..ENDCLASS`, `INLINE METHOD` | Harbour functions/headers |
@@ -39,7 +39,7 @@ The project controls instance dots and named arguments across all seven dialects
 ## Dialect runtime starting points
 
 - **Core**: Pure .NET—no X# runtime dependency required (you may optionally reference `XSharp.Core` or `XSharp.RT` if calling specific helpers).
-- **XBaseNet**: Uses `XSharp.RT` (and `XSharp.Core`) for xBase types, RDDs, and `[LateBinding]` support while keeping modern lexical rules (no memvars, no `&&` comments, `'a'` is `CHAR`).
+- **XBaseNet** uses `XSharp.RT` and `XSharp.Core` for xBase types, RDDs and `[LateBinding]` support. `&&` is logical AND and `'a'` is a `CHAR`. Test [memory-variable support](compiler-options.md#runtime-and-dialect-compatibility) separately from lexical rules.
 - **VO**: Uses `XSharp.VO` (and optionally `XSharp.VOSDK` on `net47` or `XSharp.VOSDKTyped` for ported frameworks). See [vo.md](vo.md).
 - **FoxPro / VFP**: Uses `XSharp.VFP` (and `XSharp.VFP.UI` for forms/controls). See [foxpro-vfp.md](foxpro-vfp.md).
 - **XPP (Xbase++)**: Uses `XSharp.XPP` for Xbase++ classes, database, internationalization, and string APIs. See [xpp-and-harbour.md](xpp-and-harbour.md).

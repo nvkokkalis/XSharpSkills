@@ -10,6 +10,7 @@ The rule names below correspond to `XSharp.g4` in the X# compiler source (when a
 
 | Rule family / syntax feature | Where to look |
 |---|---|
+| Dialect and option effects on grammar, binding and generated members | [Compiler options](compiler-options.md), [behavior examples](compiler-option-examples.md), [SDK profiles](compiler-option-profiles.md) |
 | C# ↔ X# Rosetta, top 16 pitfalls, `@@` keyword escaping, pure-X# Roslyn capability matrix | [X# for C# developers](csharp-to-xsharp.md) |
 | `source`, `entity`, `using_` (`GLOBAL USING`, `STATIC UNSAFE`, aliases, `GLOBAL::`), `namespace_` (file-scoped & `BEGIN NAMESPACE`), `funcproc`, native types, literals and interpolation (`::`, `AllowDot`), `localdecl`, arrays/`Span<T>`, control flow (`IF`, `SWITCH`, `DO CASE`, `FOR` with `TO`/`UPTO`/`DOWNTO`, typed `FOREACH`, `WHILE`, `REPEAT`, `TRY`) | [Basics](basics.md) |
 | `class_`, `structure_`, `RECORD` / `RECORD CLASS` / `RECORD STRUCTURE`, primary constructors, `LOCAL CLASS`, `classModifiers`, `memberModifiers`, `accessorModifiers` (`PRIVATE PROTECTED`, `PROTECTED INTERNAL`) | [Types and members](types-and-members.md), [visibility](types-and-members.md#visibility-and-hierarchy-modifiers) |

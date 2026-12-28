@@ -5,7 +5,7 @@ Use this guide for projects with `<Dialect>FoxPro</Dialect>` or containing Visua
 ## Project setup and compiler switches
 
 - Set `<Dialect>FoxPro</Dialect>` and reference `XSharp.VFP` (matching the installed X# compiler version—header/runtime version skew can cause UDC-expanded helpers such as `__SqlResolveName` or `__Vfp*` to emit `warning XS9073` and fail at runtime under `Undeclared=true`).
-- The inspected `p_vfpconsole` template sets `AllowDot`, `AllowOldStyleAssignments`, `MemVar`, `Undeclared`, `LB`, `InitLocals`, `VO15` and `FOX2` to true and `NamedArgs` to false. It leaves `FOX3` unset. Check both the generated response file and any `#pragma options` overrides.
+- The inspected `p_vfpconsole` template sets `AllowDot`, `AllowOldStyleAssignments`, `MemVar`, `Undeclared`, `LB`, `InitLocals`, `VO15` and `FOX2` to true and `NamedArgs` to false. It leaves `FOX3` unset. Check both the generated response file and any `#pragma options` overrides. Compare the [migration profile](compiler-option-profiles.md#foxpro-migration) and [paired examples](compiler-option-examples.md#foxpro-and-xbase-comparisons).
   - **`FOX1` (`/fox1`)** is obsolete in the checked 3.1.1 compiler, even though the template still sets it. Write `DEFINE CLASS OrderReporter AS Custom`. Omitting the base gives `XS9231` under either setting. This rule concerns FoxPro `DEFINE CLASS`.
   - **`FOX2` (`/fox2`)**: FoxPro-compatible parenthesized arrays (`aItems(1)`) and single-value array fill (note: can carry runtime overhead).
   - **`FOX3` (`/fox3`)** enables cursor-aware dot resolution, including `Cursor.Field` in codeblocks. It can also be enabled locally with `#pragma options("fox3", on)`. `#ifdef __FOX3__` tests macro presence and can succeed with the switch off.

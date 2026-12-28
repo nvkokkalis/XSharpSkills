@@ -49,4 +49,17 @@ The cited FoxPro fixtures (`F010`–`F012`, `F018`–`F028`) target CLR4 with `F
 
 For the .NET 8 cross-checks, the FoxPro examples used 3.1.1.0 assemblies from `src/CompilerTests/RuntimeNet8` with matching compiler switches. `F028` used `net8.0-windows` and WinForms. Treat these runs separately from the original CLR4 harness and from VFP9 comparisons.
 
+## Compiler option verification
+
+Use this sequence when updating the [catalog](compiler-options.md), [comparisons](compiler-option-examples.md) and [project profiles](compiler-option-profiles.md).
+
+1. Compare every switch and alias in `ParseXSharpArgument` with the catalog. Check `TryParseDialect`, `ValidateXSharpSettings` and `ErrorCode.cs` separately. The overflow conflict check exists in source, but opposing `/ovf` and `/fovf` switches did not produce `XS9022` in the tested release.
+2. Follow `XSharp.props`, `XSharp.Core.targets`, `Xsc.AddVOCompatibilityCommands` and `XSharpCommandLineBuilder` to the actual response file. Compare the console projects under `src/Templates/working/content/p_*console*`. Check the generated project again after template substitution.
+3. For pragmas compare `CompilerOptionDecoder.Decode` and `NeedsRuntime` in `XSharpSpecificCompilationOptions.cs` with the allowed cases in `XSharpPreprocessor.cs` and the `CheckOption` implementations. Inspect `C108` for `allowdot`, `R915` for restoring `LB`, `R913` for `vo7`, `R936` for `fox3`, `R857` for `vo4` with `vo11`, `C639` for integer division and `R888b` for `vo16`. Confirm that directives are active and check the matching project settings.
+4. Distinguish lexical feature checks in `Dialect.cs` and `XSharpLexerCode.cs` from SDK switch emission and runtime lookup. Test a `PRIVATE` read from another routine declaring `MEMVAR`. Repeat with the declaration removed to isolate `Undeclared`.
+
+The 3.1.1.0 Release comparison checked command-line and pragma diagnostics for 36 switches in each of seven dialects. This checks acceptance only. In separate .NET 8 projects, run all seven dialects with `AZ`, `AllowDot`, `NamedArgs` and `ModernSyntax` together omitted, false and true. The 21 builds used the 3.1.1.0 test assemblies where needed. Check the response file, first array element, named call result and both local variables. Use single-switch probes for individual effects.
+
+The VO comparison fragments used direct compilation against .NET Framework and matching runtime assemblies. The SDK profiles used .NET 8 and 3.1.0 runtime packages where needed. Keep compiler diagnostics, reflected signatures and executed results distinct when repeating these checks.
+
 Repository paths and project settings evolve across releases. Keep skill guides self-contained and re-search by symbol if a cited path moves.

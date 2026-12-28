@@ -6,7 +6,7 @@ Use this guide when reading, maintaining, or porting Xbase++ (`<Dialect>XPP</Dia
 
 ### Project setup and entry point
 - Set `<Dialect>XPP</Dialect>` and reference the `XSharp.XPP` NuGet package (which depends on `XSharp.RT` and `XSharp.Core`).
-- Typical XPP compatibility properties (matching the official XPP console template): `<LB>true</LB>`, `<MemVar>true</MemVar>`, `<Undeclared>true</Undeclared>`, `<InitLocals>true</InitLocals>`, `<Ins>true</Ins>`, `<NamedArgs>false</NamedArgs>`, plus VO compatibility switches as needed (`VO2`–`VO16`, and `/xpp1` for Xbase++ class/inheritance conventions).
+- The checked [XPP console template](compiler-options.md#dialect-and-template-matrix) enables `LB`, `MemVar`, `Undeclared`, `InitLocals`, `INS`, `Unsafe` and selected VO options. It leaves `XPP1` off. [Check the implicit base class](compiler-option-examples.md#foxpro-and-xbase-comparisons) before changing it.
 - The standard Xbase++ entry point is **`FUNCTION Main(...)`** or **`PROCEDURE Main`** (instead of `Start`).
 
 ### Xbase++ class declaration syntax
