@@ -16,7 +16,7 @@ This repository contains ten Agent Skills maintained by the user:
 ## Shared rules (all skills)
 
 - Do not install these skills or add them to the current agent instance. The user maintains them in this folder.
-- Treat `C:\Projects\Xsharp-CS12` as a read-only evidence source when available. Do not edit it as part of skill maintenance.
+- Treat `..\Xsharp\` as a read-only evidence source when available. Do not edit it as part of skill maintenance.
 - Preserve each skill's `name` and valid Agent Skills frontmatter in `SKILL.md`. Keep links and script references relative within each skill (never hardcode agent-specific install directories), except for intentional links to authoritative external documentation.
 - Do not claim that repository-local paths, packages, templates, or locally installed runtimes/tooling exist in every user's environment. Explain how to check availability or discover prerequisites instead.
 - Never leave temporary verification projects, oracle scripts, cursors, or generated reports inside this repository.
